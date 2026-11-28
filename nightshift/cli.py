@@ -83,6 +83,7 @@ def cmd_trigger(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="nightshift")
+    p.add_argument("--root", help="project folder holding nightshift.toml and .env (default: current folder)")
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="go on duty: watch repos and handle events")
     r.add_argument("--sandbox", choices=["docker", "solari", "local"], default=None)
@@ -102,6 +103,10 @@ def main(argv: list[str] | None = None) -> int:
     lg.add_argument("--kind")
     lg.set_defaults(fn=cmd_log)
     args = p.parse_args(argv)
+    if args.root:
+        import os
+
+        os.environ["NIGHTSHIFT_ROOT"] = os.path.abspath(args.root)
     return args.fn(args)
 
 

@@ -55,9 +55,17 @@ class Agent:
 
 
 async def run_forever(sandbox_backend: str | None = None) -> None:
+    import uvicorn
+
+    from .dashboard import create_dashboard
+
     agent = Agent(sandbox_backend=sandbox_backend)
     tasks = await agent.start_background()
-    print("Night Shift is on duty. Kill switch: `nightshift kill` (or create a KILL file). Ctrl+C to exit.")
+    cfg = agent.app.cfg
+    server = uvicorn.Server(uvicorn.Config(create_dashboard(agent.app), host=cfg.dashboard_host, port=cfg.dashboard_port, log_level="warning"))
+    tasks.append(asyncio.create_task(server.serve(), name="dashboard"))
+    print(f"Night Shift is on duty. Dashboard: http://{cfg.dashboard_host}:{cfg.dashboard_port}")
+    print("Kill switch: KILL button, `nightshift kill`, or create a KILL file. Ctrl+C to exit.")
     try:
         await asyncio.gather(*tasks)
     finally:

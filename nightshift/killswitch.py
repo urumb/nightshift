@@ -19,6 +19,7 @@ class KillSwitch:
         self.reason = ""
         self.since: float | None = None
         self._listeners: list[Callable[[str, str], None]] = []
+        self._release_listeners: list[Callable[[str], None]] = []
 
     def on_engage(self, fn: Callable[[str, str], None]) -> None:
         self._listeners.append(fn)
@@ -50,3 +51,8 @@ class KillSwitch:
             self.engaged = False
             self.reason = ""
             self.since = None
+            for fn in list(self._release_listeners):
+                fn("kill_file_removed")
+
+    def on_release(self, fn: Callable[[str], None]) -> None:
+        self._release_listeners.append(fn)

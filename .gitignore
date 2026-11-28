@@ -17,3 +17,6 @@ venv/
 .pytest_cache/
 build/
 dist/
+
+# local tooling
+.claude/

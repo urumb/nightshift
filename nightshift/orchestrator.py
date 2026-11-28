@@ -164,6 +164,7 @@ class Orchestrator:
         self._sem = asyncio.Semaphore(max_concurrency)
         self._job_counter = itertools.count(1)
         self.kill.on_engage(self._on_kill)
+        self.kill.on_release(lambda source: self.audit.write("resume", source=source))
 
     # ---- wiring ------------------------------------------------------------
     def register_tool(self, name: str, fn: ToolFn) -> None:
@@ -187,7 +188,8 @@ class Orchestrator:
             return None
         self._seen_events.add(event.id)
         worker = factory()
-        job = Job(id=f"J{next(self._job_counter):04d}-{event.id[:6]}", event=event, worker=worker.name)
+        # unique across restarts, short enough to read aloud in a demo
+        job = Job(id=f"J{next(self._job_counter):03d}-{uuid.uuid4().hex[:5]}", event=event, worker=worker.name)
         self.jobs[job.id] = job
         self.audit.write("event", event_id=event.id, event_type=event.type, repo=event.repo, source=event.source, job_id=job.id, worker=worker.name)
         job.task = asyncio.create_task(self._run(job, worker), name=job.id)

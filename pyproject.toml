@@ -24,5 +24,8 @@ nightshift = "nightshift.cli:main"
 [tool.setuptools.packages.find]
 include = ["nightshift*"]
 
+[tool.setuptools.package-data]
+nightshift = ["dashboard/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
