@@ -51,9 +51,47 @@ def cmd_log(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_run(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from .runner import run_forever
+
+    try:
+        asyncio.run(run_forever(sandbox_backend=args.sandbox))
+    except KeyboardInterrupt:
+        print("stopped")
+    return 0
+
+
+def cmd_trigger(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from .runner import Agent
+
+    async def go() -> None:
+        agent = Agent(sandbox_backend=args.sandbox)
+        watcher = asyncio.create_task(agent.app.orch.watch_kill_file())
+        try:
+            await agent.trigger_run(args.repo or agent.app.cfg.policy.allowed_repos[0], args.run_id)
+        finally:
+            watcher.cancel()
+            await agent.close()
+
+    asyncio.run(go())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="nightshift")
     sub = p.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="go on duty: watch repos and handle events")
+    r.add_argument("--sandbox", choices=["docker", "solari", "local"], default=None)
+    r.set_defaults(fn=cmd_run)
+    t = sub.add_parser("trigger", help="handle one failed CI run now")
+    t.add_argument("run_id", type=int)
+    t.add_argument("--repo")
+    t.add_argument("--sandbox", choices=["docker", "solari", "local"], default=None)
+    t.set_defaults(fn=cmd_trigger)
     k = sub.add_parser("kill", help="stop everything now")
     k.add_argument("reason", nargs="*")
     k.set_defaults(fn=cmd_kill)

@@ -1,0 +1,66 @@
+"""Assemble the full agent: tools, workers, intake, kill-file watcher."""
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+from .app import App, build_app
+from .intake import Poller
+from .orchestrator import Event
+from .tools.github import GitHub
+from .tools.sandbox import Sandbox, SandboxConfig
+from .workers.ci_doctor import CIDoctor
+
+
+class Agent:
+    def __init__(self, root: Path | None = None, sandbox_backend: str | None = None) -> None:
+        self.app: App = build_app(root)
+        cfg = self.app.cfg
+        token = cfg.secret("GITHUB_TOKEN")
+        if not token:
+            raise SystemExit("GITHUB_TOKEN is missing in .env (fine-grained, scoped to the sandbox repo).")
+        self.gh = GitHub(token)
+        self.sandbox = Sandbox(SandboxConfig(backend=sandbox_backend or "docker"), self.gh.tarball)
+        orch = self.app.orch
+        for name, fn in self.gh.tools().items():
+            orch.register_tool(name, fn)
+        orch.register_tool("run_sandbox", self.sandbox.run)
+        orch.route("ci_failed", CIDoctor)
+        self.poller = Poller(self.gh, orch, cfg.policy.allowed_repos, cfg.poll_seconds, cfg.data_dir / "seen_events.json", cfg.policy.branch_prefix)
+
+    async def start_background(self) -> list[asyncio.Task]:
+        orch = self.app.orch
+        self.app.audit.write("agent_start", repos=self.app.cfg.policy.allowed_repos, providers=self.app.router.stats()["providers"], sandbox=self.sandbox.cfg.backend)
+        return [
+            asyncio.create_task(orch.watch_kill_file(), name="kill-watch"),
+            asyncio.create_task(self.poller.loop(), name="poller"),
+        ]
+
+    async def trigger_run(self, repo: str, run_id: int) -> None:
+        """Process one specific failed run now (manual / demo trigger)."""
+        r = await self.gh._get(f"/repos/{repo}/actions/runs/{run_id}")
+        from .intake import run_to_event
+
+        ev = run_to_event(repo, r)
+        ev.id = f"{ev.id}-manual"
+        ev.source = "manual"
+        job = self.app.orch.submit(ev)
+        if job:
+            await self.app.orch.drain()
+            print(f"{job.id}: {job.state.value}: {job.result}")
+
+    async def close(self) -> None:
+        await self.gh.aclose()
+        await self.app.router.aclose()
+
+
+async def run_forever(sandbox_backend: str | None = None) -> None:
+    agent = Agent(sandbox_backend=sandbox_backend)
+    tasks = await agent.start_background()
+    print("Night Shift is on duty. Kill switch: `nightshift kill` (or create a KILL file). Ctrl+C to exit.")
+    try:
+        await asyncio.gather(*tasks)
+    finally:
+        for t in tasks:
+            t.cancel()
+        await agent.close()

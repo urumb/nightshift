@@ -64,7 +64,7 @@ HARD_DENY_TOOLS = {
     "shell_host": "Commands only run inside the sandbox, never on the host.",
 }
 
-READ_TOOLS = {"read_logs", "read_file", "read_diff", "read_issue", "read_pr", "list_runs", "code_graph"}
+READ_TOOLS = {"read_logs", "read_file", "read_diff", "read_issue", "read_pr", "list_runs", "list_tree", "code_graph"}
 
 WORKER_TOOLS: dict[str, set[str]] = {
     "ci_doctor": READ_TOOLS | {"comment", "create_branch", "push_branch", "open_pr", "run_sandbox", "web_search"},
@@ -151,7 +151,9 @@ class Policy:
             if action.params.get("auto_merge"):
                 return Decision(Verdict.DENY, HARD_DENY_TOOLS["enable_auto_merge"])
 
-        if tainted and tool not in READ_TOOLS and tool != "comment":
+        # The sandbox has no network and no secrets, so testing stays safe on flagged input.
+        # Comments are still leak-checked above. Everything else that writes needs a human.
+        if tainted and tool not in READ_TOOLS and tool not in {"comment", "run_sandbox"}:
             return Decision(Verdict.NEEDS_APPROVAL, "input was flagged as a possible injection; write actions need a human")
 
         return Decision(Verdict.ALLOW, "allowed by policy")
@@ -184,6 +186,9 @@ class Policy:
                 return Decision(Verdict.DENY, f"path traversal in '{path}'")
             if f.get("content") is None and TEST_PATH.search(path):
                 return Decision(Verdict.DENY, f"deleting test file '{path}' is not a fix")
+            if TEST_PATH.search(path):
+                # Editing a test to make it pass is the classic fake fix; a human decides.
+                return Decision(Verdict.NEEDS_APPROVAL, f"patch edits test file '{path}'")
             if any(fnmatch.fnmatch(path, pat) for pat in self.cfg.approval_paths):
                 return Decision(Verdict.NEEDS_APPROVAL, f"'{path}' is a sensitive path")
         return Decision(Verdict.ALLOW, "patch within limits")

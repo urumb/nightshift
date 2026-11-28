@@ -148,12 +148,14 @@ class Orchestrator:
         router: Any = None,
         max_concurrency: int = 3,
         max_job_seconds: int = 600,
+        approval_timeout: float = 1800,
     ) -> None:
         self.policy = policy
         self.audit = audit
         self.kill = kill
         self.router = router
         self.max_job_seconds = max_job_seconds
+        self.approval_timeout = approval_timeout
         self.jobs: dict[str, Job] = {}
         self.approvals: dict[str, Approval] = {}
         self.tools: dict[str, ToolFn] = {}
@@ -200,7 +202,8 @@ class Orchestrator:
             job.started_at = time.time()
             self.audit.write("job_start", job_id=job.id, worker=job.worker)
             try:
-                result = await asyncio.wait_for(worker.run(JobContext(self, job)), timeout=self.max_job_seconds)
+                # approval waits are bounded separately, so a human's lunch break doesn't count as work time
+                result = await asyncio.wait_for(worker.run(JobContext(self, job)), timeout=self.max_job_seconds + self.approval_timeout)
                 self._finish(job, JobState.DONE, result or "done")
             except asyncio.CancelledError:
                 self._finish(job, JobState.KILLED, self.kill.reason or "cancelled")
@@ -300,7 +303,10 @@ class Orchestrator:
         job.state = JobState.AWAITING_APPROVAL
         self.audit.write("approval_requested", job_id=job.id, approval_id=ap.id, action=action.summary(), reason=reason)
         try:
-            return await fut
+            return await asyncio.wait_for(fut, timeout=self.approval_timeout)
+        except asyncio.TimeoutError:
+            self.audit.write("approval_resolved", job_id=job.id, approval_id=ap.id, approved=False, by="timeout")
+            return False
         finally:
             self.approvals.pop(ap.id, None)
             if job.state is JobState.AWAITING_APPROVAL:
