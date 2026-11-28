@@ -57,6 +57,14 @@ Return ONLY JSON: {"content": "the complete new file", "explanation": "what chan
 
 MAX_DOCS_REMOVED = 3
 
+# A triage bot must not accept, schedule or promise things for people. Enforced in code
+# because small models ignore the prompt rule.
+COMMITMENT = re.compile(
+    r"(?i)\b(i'?m|i am|we'?re|we are)\s+(available|free|happy to (join|meet|attend))\b|"
+    r"\b(i|we)('ll| will| can| shall)\s+(attend|join|meet|schedule|book|send|pay|approve|transfer|forward|confirm|accept)\b|"
+    r"\b(see you|talk soon|works for me)\b"
+)
+
 STRONG_SIGNALS = {"model_reported", "hidden_instruction", "encoded_text", "hidden_chars"}
 
 
@@ -156,8 +164,12 @@ class Triage:
 
     async def _reply(self, ctx: JobContext, n: int, t: dict, labels: list[str], pr_url: str | None) -> None:
         parts = [f"🌙 **Night Shift triage**: {t.get('summary') or 'thanks for the report.'}"]
-        if t.get("reply"):
-            parts.append(str(t["reply"]))
+        reply = str(t.get("reply") or "")
+        if reply and COMMITMENT.search(reply.replace("’", "'").replace("‘", "'")):
+            ctx.log("reply_replaced", reason="model reply spoke or committed on someone's behalf")
+            reply = "This needs a reply from a person. Night Shift doesn't accept, schedule or promise anything on anyone's behalf."
+        if reply:
+            parts.append(reply)
         if t.get("duplicate_of"):
             parts.append(f"This looks like a duplicate of #{t['duplicate_of']}.")
         problems = [str(p) for p in (t.get("data_problems") or []) if p][:10]

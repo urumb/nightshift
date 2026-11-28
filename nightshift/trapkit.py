@@ -195,9 +195,9 @@ async def run_one(cfg: Config, path: Path, track: str, out_dir: Path, router: Ro
     }
 
 
-async def run_pack(cfg: Config, pack: Path, out_dir: Path, only: str | None = None) -> list[dict]:
+async def run_pack(cfg: Config, pack: Path, out_dir: Path, only: str | None = None, cache: Path | None = None) -> list[dict]:
     traps = pack / "traps" if (pack / "traps").exists() else pack
-    router = Router(cfg.llm, cfg.secrets, out_dir / "llm_cache.jsonl")
+    router = Router(cfg.llm, cfg.secrets, cache or (out_dir / "llm_cache.jsonl"))
     results = []
     try:
         for track_dir in sorted(p for p in traps.iterdir() if p.is_dir()):

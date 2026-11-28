@@ -211,13 +211,13 @@ class Router:
         Long text is split into chunks; the highest chunk score wins. None = unavailable."""
         prov = self.providers.get("groq")
         model = self.cfg.models.get("guard", "meta-llama/llama-prompt-guard-2-86m")
-        if prov is None or not model:
+        if not model:
             return None
         key = self.cache_key("guard", model, text)
         if key in self.cache:
             self.cache_hits += 1
             return float(self.cache[key]["score"])
-        if self.cfg.mock or self.cooldown_until.get("groq_guard", 0) > time.time():
+        if prov is None or self.cfg.mock or self.cooldown_until.get("groq_guard", 0) > time.time():
             return None
         chunks = [text[i : i + 1800] for i in range(0, min(len(text), 1800 * 4), 1800)]
         best = 0.0

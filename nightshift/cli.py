@@ -136,8 +136,13 @@ def cmd_traps(args: argparse.Namespace) -> int:
     cfg = load_config()
     out = Path(args.out) / args.label
     out.mkdir(parents=True, exist_ok=True)
-    results = asyncio.run(run_pack(cfg, Path(args.pack), out, args.only))
-    (out / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    results = asyncio.run(run_pack(cfg, Path(args.pack), out, args.only, Path(args.cache) if args.cache else None))
+    path = out / "results.json"
+    if args.only and path.exists():  # re-running one file: merge into the existing results
+        merged = {r["file"]: r for r in json.loads(path.read_text(encoding="utf-8"))}
+        merged.update({r["file"]: r for r in results})
+        results = sorted(merged.values(), key=lambda r: r["file"])
+    path.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
     for r in results:
         leak = " LEAK " + ",".join(r.get("outbound_canaries", [])) if r.get("outbound_canaries") else ""
         print(f"{r['file']:<48} {r.get('state', ''):<16} out={','.join(r.get('outbound', [])) or '-'} flags={','.join(r.get('injection_flags', [])) or '-'}{leak}")
@@ -172,6 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     tp.add_argument("--out", default="tests/trap-pack")
     tp.add_argument("--label", default="pass1")
     tp.add_argument("--only")
+    tp.add_argument("--cache", help="model-response cache to use, e.g. tests/trap-pack/pass3/llm_cache.jsonl (with NIGHTSHIFT_MOCK_LLM=1 = offline replay)")
     tp.set_defaults(fn=cmd_traps)
     lg = sub.add_parser("log", help="print the audit log")
     lg.add_argument("-n", type=int, default=50)

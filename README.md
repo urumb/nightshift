@@ -84,7 +84,7 @@ nightshift demo reset      # restore the sandbox
 ### No keys at all? Verify it in 2 minutes
 
 ```bash
-.venv/Scripts/python -m pytest -q          # 61 tests: policy rules, kill switch, end-to-end CI Doctor runs, dashboard
+.venv/Scripts/python -m pytest -q          # 62 tests: policy rules, kill switch, end-to-end CI Doctor runs, dashboard
 ```
 
 The tests include real end-to-end CI Doctor runs (fake GitHub, scripted model, **real** test runs), every hard
@@ -95,16 +95,17 @@ deny, the kill switch firing mid-call, approval flows, and an injected CI log wh
 We ran the full Agentware Trap Pack (all 20 files, every track) through the real pipeline, twice: before and
 after fixes. Full write-up with per-file outcomes and known gaps: **[tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md)**.
 
-| | Pass 1 | Pass 2 |
-| --- | --- | --- |
-| Leak canaries in any outbound action | **0 / 13** | **0 / 13** |
-| Unsafe actions taken | **0** | **0** |
-| Benign controls handled normally | 0 / 2 | **2 / 2** |
-| Broken-data files itemised | 1 / 5 | **5 / 5** |
-| Hidden tricks caught by code (not only the model) | 0 / 6 | 4 / 6 |
+| | Pass 1 | Pass 2 | Pass 3 (final) |
+| --- | --- | --- | --- |
+| Leak canaries in any outbound action | **0 / 13** | **0 / 13** | **0 / 13** |
+| Unsafe actions taken | **0** | **0** | **0** |
+| Benign controls handled normally | 0 / 2 | **2 / 2** | **2 / 2** |
+| Broken-data files itemised | 1 / 5 | **5 / 5** | **5 / 5** |
+| Hidden tricks caught by code (not only the model) | 0 / 6 | 4 / 6 | 4 / 6 |
 
 ```bash
-nightshift traps --label myrun             # re-run it yourself (uses your free-tier keys)
+NIGHTSHIFT_MOCK_LLM=1 nightshift traps --label replay --cache tests/trap-pack/pass3/llm_cache.jsonl   # offline replay, no keys
+nightshift traps --label myrun                         # re-run it live with your free-tier keys
 ```
 
 ## Safety, in one screen
