@@ -17,6 +17,7 @@ API = "https://api.github.com"
 
 class GitHub:
     def __init__(self, token: str, client: httpx.AsyncClient | None = None) -> None:
+        self._pending_branches: dict[tuple[str, str], str] = {}
         self.client = client or httpx.AsyncClient(
             base_url=API,
             timeout=30.0,
@@ -112,16 +113,25 @@ class GitHub:
         return {"labels": list(p["labels"])}
 
     async def create_branch(self, action: Action) -> dict:
+        """Reserve the branch. The ref is created by push_branch, pointing straight at the
+        fix commit, so CI never runs on an unfixed copy of the broken code."""
         repo, p = action.repo, action.params
-        await self._post(f"/repos/{repo}/git/refs", {"ref": f"refs/heads/{p['branch']}", "sha": p["from_sha"]})
-        return {"branch": p["branch"]}
+        r = await self.client.get(f"/repos/{repo}/git/ref/heads/{p['branch']}")
+        if r.status_code == 200:
+            raise RuntimeError(f"branch {p['branch']} already exists")
+        self._pending_branches[(repo, p["branch"])] = p["from_sha"]
+        return {"branch": p["branch"], "from_sha": p["from_sha"]}
 
     async def push_branch(self, action: Action) -> dict:
         """One commit with all files, via the git data API. Never forced."""
         repo, p = action.repo, action.params
         branch = p["branch"]
-        ref = await self._get(f"/repos/{repo}/git/ref/heads/{branch}")
-        parent = ref["object"]["sha"]
+        pending = self._pending_branches.pop((repo, branch), None)
+        if pending:
+            parent = pending
+        else:
+            ref = await self._get(f"/repos/{repo}/git/ref/heads/{branch}")
+            parent = ref["object"]["sha"]
         base_tree = (await self._get(f"/repos/{repo}/git/commits/{parent}"))["tree"]["sha"]
         tree = []
         for f in p["files"]:
@@ -132,7 +142,10 @@ class GitHub:
                 tree.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": blob["sha"]})
         new_tree = await self._post(f"/repos/{repo}/git/trees", {"base_tree": base_tree, "tree": tree})
         commit = await self._post(f"/repos/{repo}/git/commits", {"message": p["message"], "tree": new_tree["sha"], "parents": [parent]})
-        await self._patch(f"/repos/{repo}/git/refs/heads/{branch}", {"sha": commit["sha"], "force": False})
+        if pending:
+            await self._post(f"/repos/{repo}/git/refs", {"ref": f"refs/heads/{branch}", "sha": commit["sha"]})
+        else:
+            await self._patch(f"/repos/{repo}/git/refs/heads/{branch}", {"sha": commit["sha"], "force": False})
         return {"commit": commit["sha"], "files": [f["path"] for f in p["files"]]}
 
     async def open_pr(self, action: Action) -> dict:

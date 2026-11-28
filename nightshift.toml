@@ -35,10 +35,10 @@ smart_chain = ["gemini", "groq", "openrouter"]
 fast_chain = ["groq", "gemini", "openrouter"]
 
 [llm.models]
-gemini_smart = "gemini-2.5-flash"
-gemini_fast = "gemini-2.5-flash-lite"
-groq_smart = "llama-3.3-70b-versatile"
-groq_fast = "llama-3.1-8b-instant"
+gemini_smart = "gemini-3.5-flash"
+gemini_fast = "gemini-3.5-flash-lite"
+groq_smart = "openai/gpt-oss-120b"
+groq_fast = "openai/gpt-oss-20b"
 openrouter_smart = "meta-llama/llama-3.3-70b-instruct:free"
 openrouter_fast = "meta-llama/llama-3.3-70b-instruct:free"
 
