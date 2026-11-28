@@ -50,7 +50,7 @@ def create_dashboard(app: App) -> FastAPI:
             "stats": orch.stats(),
             "jobs": [j.view() for j in jobs[:50]],
             "approvals": [a.view() for a in orch.approvals.values()],
-            "audit": app.audit.tail(300),
+            "audit": app.audit.tail(1500),
             "config": {
                 "repos": app.cfg.policy.allowed_repos,
                 "max_llm_calls_per_job": app.cfg.budget.max_llm_calls_per_job,
