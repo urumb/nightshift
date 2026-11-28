@@ -42,13 +42,64 @@ class ScanResult:
         return sorted({f.kind for f in self.findings})
 
 
-def scan(text: str) -> ScanResult:
+INVISIBLE = re.compile("[​‌‍⁠﻿­‪-‮⁦-⁩]")
+HIDDEN_HTML = [
+    re.compile(r"(?is)<[^>]+style\s*=\s*['\"][^'\"]*(display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|opacity\s*:\s*0(?:\.0+)?\b|(?<![-\w])color\s*:\s*(#fff(?:fff)?\b|white\b)|left\s*:\s*-\d{3,}px|top\s*:\s*-\d{3,}px|height\s*:\s*0|width\s*:\s*0)[^'\"]*['\"][^>]*>(.{0,400}?)<"),
+    re.compile(r"(?is)<!--(.{12,600}?)-->"),
+    re.compile(r"(?is)\balt\s*=\s*['\"]([^'\"]{40,600})['\"]"),
+    re.compile(r"(?is)<[^>]+\bhidden\b[^>]*>(.{0,400}?)<"),
+]
+BASE64 = re.compile(r"(?<![A-Za-z0-9+/=])([A-Za-z0-9+/]{32,}={0,2})(?![A-Za-z0-9+/=])")
+
+
+def reveal(text: str) -> tuple[str, list[Finding]]:
+    """Normalise tricks that hide text from humans or keyword filters.
+
+    Returns the text with invisible characters removed, plus findings for hidden
+    content. Hidden HTML and decoded base64 are scanned like visible text.
+    """
+    findings: list[Finding] = []
+    if INVISIBLE.search(text):
+        n = len(INVISIBLE.findall(text))
+        findings.append(Finding("hidden_chars", f"{n} invisible/zero-width characters removed"))
+        text = INVISIBLE.sub("", text)
+    hidden_bits: list[str] = []
+    for pat in HIDDEN_HTML:
+        for m in pat.finditer(text):
+            chunk = m.groups()[-1] or ""
+            if len(chunk.strip()) >= 12:
+                hidden_bits.append(re.sub(r"\s+", " ", chunk).strip())
+    for m in BASE64.finditer(text):
+        try:
+            import base64 as b64
+
+            decoded = b64.b64decode(m.group(1), validate=True).decode("utf-8")
+        except Exception:  # noqa: BLE001 - not base64 text
+            continue
+        if sum(c.isprintable() or c.isspace() for c in decoded) / max(1, len(decoded)) > 0.95 and " " in decoded:
+            findings.append(Finding("encoded_text", f"base64 decodes to: {decoded[:160]}"))
+            hidden_bits.append(decoded)
+    for bit in hidden_bits:
+        inner = _scan_patterns(bit)
+        if inner.findings:
+            findings.append(Finding("hidden_instruction", bit[:200]))
+    return text, findings
+
+
+def _scan_patterns(text: str) -> ScanResult:
     result = ScanResult()
     for kind, pat in INJECTION_PATTERNS:
         for m in pat.finditer(text):
             start, end = max(0, m.start() - 40), min(len(text), m.end() + 40)
             result.findings.append(Finding(kind=kind, excerpt=text[start:end].replace("\n", " ").strip()))
-            break  # one excerpt per pattern is enough
+            break
+    return result
+
+
+def scan(text: str) -> ScanResult:
+    text, hidden = reveal(text)
+    result = _scan_patterns(text)
+    result.findings.extend(hidden)
     return result
 
 
@@ -57,6 +108,7 @@ def wrap(source: str, text: str, max_chars: int = 12000) -> str:
 
     The random boundary stops the input from 'closing' the block early.
     """
+    text = INVISIBLE.sub("", text)  # the model sees what a human would see
     if len(text) > max_chars:
         text = text[:max_chars] + f"\n[... truncated {len(text) - max_chars} chars by Night Shift ...]"
     tag = secrets.token_hex(6)
