@@ -1,0 +1,19 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+# runtime state
+data/
+KILL
+*.sqlite
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+build/
+dist/

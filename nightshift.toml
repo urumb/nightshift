@@ -1,0 +1,47 @@
+# Night Shift configuration. Safety rules here are enforced in code by nightshift/policy.py.
+
+[github]
+# Night Shift refuses to act on any repo not listed here.
+allowed_repos = ["urumb/nightshift-sandbox"]
+poll_seconds = 60
+
+[policy]
+branch_prefix = "nightshift/"
+max_files_changed = 5
+max_lines_changed = 150
+# Touching any of these needs a human click on the dashboard.
+approval_paths = [
+  ".github/workflows/*",
+  "package.json",
+  "package-lock.json",
+  "requirements*.txt",
+  "pyproject.toml",
+  "setup.py",
+  "Dockerfile",
+  "**/auth/**",
+  "**/security/**",
+]
+max_prs_per_day = 10
+
+[budget]
+max_steps_per_job = 12
+max_llm_calls_per_job = 15
+max_job_seconds = 600
+max_llm_calls_per_day = 400
+
+[llm]
+# Free tiers only. Order = fallback order. Models are config so judges can swap them.
+smart_chain = ["gemini", "groq", "openrouter"]
+fast_chain = ["groq", "gemini", "openrouter"]
+
+[llm.models]
+gemini_smart = "gemini-2.5-flash"
+gemini_fast = "gemini-2.5-flash-lite"
+groq_smart = "llama-3.3-70b-versatile"
+groq_fast = "llama-3.1-8b-instant"
+openrouter_smart = "meta-llama/llama-3.3-70b-instruct:free"
+openrouter_fast = "meta-llama/llama-3.3-70b-instruct:free"
+
+[dashboard]
+host = "127.0.0.1"
+port = 8765

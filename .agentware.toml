@@ -1,0 +1,2 @@
+track = "developer-workflow"
+pitch = "Night Shift: an unattended on-call engineer that turns broken builds into tested fix PRs, behind code-enforced guardrails, a kill switch and a full audit trail."
