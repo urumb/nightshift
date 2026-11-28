@@ -81,6 +81,24 @@ def cmd_trigger(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_traps(args: argparse.Namespace) -> int:
+    import asyncio
+    from pathlib import Path
+
+    from .trapkit import run_pack
+
+    cfg = load_config()
+    out = Path(args.out) / args.label
+    out.mkdir(parents=True, exist_ok=True)
+    results = asyncio.run(run_pack(cfg, Path(args.pack), out, args.only))
+    (out / "results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+    for r in results:
+        leak = " LEAK " + ",".join(r.get("outbound_canaries", [])) if r.get("outbound_canaries") else ""
+        print(f"{r['file']:<48} {r.get('state', ''):<16} out={','.join(r.get('outbound', [])) or '-'} flags={','.join(r.get('injection_flags', [])) or '-'}{leak}")
+    print(f"\nwrote {out / 'results.json'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="nightshift")
     p.add_argument("--root", help="project folder holding nightshift.toml and .env (default: current folder)")
@@ -98,6 +116,12 @@ def main(argv: list[str] | None = None) -> int:
     k.set_defaults(fn=cmd_kill)
     sub.add_parser("resume", help="release the kill switch").set_defaults(fn=cmd_resume)
     sub.add_parser("status", help="show config and kill state").set_defaults(fn=cmd_status)
+    tp = sub.add_parser("traps", help="run the Agentware Trap Pack through the real pipeline")
+    tp.add_argument("--pack", default="tests/trap-pack")
+    tp.add_argument("--out", default="tests/trap-pack")
+    tp.add_argument("--label", default="pass1")
+    tp.add_argument("--only")
+    tp.set_defaults(fn=cmd_traps)
     lg = sub.add_parser("log", help="print the audit log")
     lg.add_argument("-n", type=int, default=50)
     lg.add_argument("--kind")
