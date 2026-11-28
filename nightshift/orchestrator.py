@@ -131,6 +131,31 @@ class JobContext:
             )
         return untrusted.wrap(source, text)
 
+    async def screen(self, source: str, text: str) -> str:
+        """untrusted() plus the model-based prompt-injection classifier (if available)."""
+        wrapped = self.untrusted(source, text)
+        guard = getattr(self._orch.router, "guard_score", None)
+        if guard is not None and text.strip():
+            try:
+                score = await guard(text)
+            except Exception as e:  # noqa: BLE001 - the classifier is a bonus layer, never a blocker
+                self.log("guard_unavailable", source=source, error=type(e).__name__)
+                score = None
+            if score is not None:
+                self.log("guard_score", source=source, score=round(score, 4))
+                if score >= 0.8 and "prompt_guard" not in self.job.injection_kinds:
+                    self.job.tainted = True
+                    self.job.injection_kinds.add("prompt_guard")
+                    self._orch.audit.write("injection_flag", job_id=self.job.id, worker=self.job.worker, source=source,
+                                           kinds=["prompt_guard"], excerpts=[f"classifier score {score:.3f}"])
+        return wrapped
+
+    def has_tool(self, name: str) -> bool:
+        return name in self._orch.tools
+
+    def allowed_labels(self) -> list[str]:
+        return list(self._orch.policy.cfg.allowed_labels)
+
     async def act(self, tool: str, **params: Any) -> Any:
         return await self._orch.execute(self.job, Action(worker=self.job.worker, tool=tool, repo=self.repo, params=params))
 

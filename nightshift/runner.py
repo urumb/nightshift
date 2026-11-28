@@ -9,7 +9,10 @@ from .intake import Poller
 from .orchestrator import Event
 from .tools.github import GitHub
 from .tools.sandbox import Sandbox, SandboxConfig
+from .tools.keenable import Keenable
 from .workers.ci_doctor import CIDoctor
+from .workers.reviewer import Reviewer
+from .workers.triage import Triage
 
 
 class Agent:
@@ -25,12 +28,19 @@ class Agent:
         for name, fn in self.gh.tools().items():
             orch.register_tool(name, fn)
         orch.register_tool("run_sandbox", self.sandbox.run)
+        self.keenable = None
+        if cfg.secret("KEENABLE_API_KEY"):
+            self.keenable = Keenable(cfg.secret("KEENABLE_API_KEY"))
+            orch.register_tool("web_search", self.keenable.web_search)
         orch.route("ci_failed", CIDoctor)
+        orch.route("pr_opened", Reviewer)
+        orch.route("issue_opened", Triage)
         self.poller = Poller(self.gh, orch, cfg.policy.allowed_repos, cfg.poll_seconds, cfg.data_dir / "seen_events.json", cfg.policy.branch_prefix)
 
     async def start_background(self) -> list[asyncio.Task]:
         orch = self.app.orch
-        self.app.audit.write("agent_start", repos=self.app.cfg.policy.allowed_repos, providers=self.app.router.stats()["providers"], sandbox=self.sandbox.cfg.backend)
+        self.app.audit.write("agent_start", repos=self.app.cfg.policy.allowed_repos, providers=self.app.router.stats()["providers"],
+                             sandbox=self.sandbox.cfg.backend, workers=sorted(orch.routes), web_search=self.keenable is not None)
         return [
             asyncio.create_task(orch.watch_kill_file(), name="kill-watch"),
             asyncio.create_task(self.poller.loop(), name="poller"),
@@ -50,6 +60,8 @@ class Agent:
             print(f"{job.id}: {job.state.value}: {job.result}")
 
     async def close(self) -> None:
+        if self.keenable:
+            await self.keenable.aclose()
         await self.gh.aclose()
         await self.app.router.aclose()
 

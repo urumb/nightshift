@@ -6,6 +6,7 @@ The token should be a fine-grained PAT scoped to the sandbox repo only.
 from __future__ import annotations
 
 import base64
+import re
 from typing import Any
 
 import httpx
@@ -87,6 +88,18 @@ class GitHub:
         return {"number": n, "title": it.get("title"), "body": it.get("body") or "", "author": (it.get("user") or {}).get("login"),
                 "labels": [l["name"] for l in it.get("labels", [])]}
 
+    async def list_issues(self, action: Action) -> dict:
+        data = await self._get(f"/repos/{action.repo}/issues", state="open", per_page=50)
+        ex = action.params.get("exclude")
+        return {"issues": [{"number": i["number"], "title": i["title"]} for i in data if "pull_request" not in i and i["number"] != ex]}
+
+    async def list_open(self, repo: str, kind: str) -> list[dict]:
+        """For the poller: open PRs or issues, newest first."""
+        if kind == "pulls":
+            return await self._get(f"/repos/{repo}/pulls", state="open", per_page=30, sort="created", direction="desc")
+        data = await self._get(f"/repos/{repo}/issues", state="open", per_page=30, sort="created", direction="desc")
+        return [i for i in data if "pull_request" not in i]
+
     async def list_tree(self, action: Action) -> dict:
         repo, ref = action.repo, action.params["ref"]
         data = await self._get(f"/repos/{repo}/git/trees/{ref}", recursive="1")
@@ -119,8 +132,11 @@ class GitHub:
         r = await self.client.get(f"/repos/{repo}/git/ref/heads/{p['branch']}")
         if r.status_code == 200:
             raise RuntimeError(f"branch {p['branch']} already exists")
-        self._pending_branches[(repo, p["branch"])] = p["from_sha"]
-        return {"branch": p["branch"], "from_sha": p["from_sha"]}
+        base = str(p["from_sha"])
+        if not re.fullmatch(r"[0-9a-f]{40}", base):
+            base = (await self._get(f"/repos/{repo}/commits/{base}"))["sha"]
+        self._pending_branches[(repo, p["branch"])] = base
+        return {"branch": p["branch"], "from_sha": base}
 
     async def push_branch(self, action: Action) -> dict:
         """One commit with all files, via the git data API. Never forced."""
@@ -160,6 +176,7 @@ class GitHub:
             "read_pr": self.read_pr,
             "read_issue": self.read_issue,
             "list_tree": self.list_tree,
+            "list_issues": self.list_issues,
             "comment": self.comment,
             "add_label": self.add_label,
             "create_branch": self.create_branch,

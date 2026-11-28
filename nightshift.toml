@@ -39,7 +39,8 @@ gemini_smart = "gemini-3.5-flash"
 gemini_fast = "gemini-3.5-flash-lite"
 groq_smart = "openai/gpt-oss-120b"
 groq_fast = "openai/gpt-oss-20b"
-openrouter_smart = "meta-llama/llama-3.3-70b-instruct:free"
+guard = "meta-llama/llama-prompt-guard-2-86m"
+openrouter_smart ="meta-llama/llama-3.3-70b-instruct:free"
 openrouter_fast = "meta-llama/llama-3.3-70b-instruct:free"
 
 [dashboard]

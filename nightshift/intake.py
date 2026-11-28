@@ -42,11 +42,45 @@ class Poller:
     def _save(self) -> None:
         self.state_path.write_text(json.dumps(sorted(self.seen)))
 
+    def _fresh(self, ts: str) -> bool:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")) >= self.started
+
+    async def _pulls_and_issues(self, repo: str) -> int:
+        submitted = 0
+        try:
+            pulls = await self.gh.list_open(repo, "pulls")
+            issues = await self.gh.list_open(repo, "issues")
+        except Exception as e:  # noqa: BLE001
+            self.orch.audit.write("intake_error", repo=repo, error=f"{type(e).__name__}: {e}")
+            return 0
+        for pr in pulls:
+            ev = Event(type="pr_opened", repo=repo, id=f"pr-{pr['number']}-{pr['head']['sha'][:7]}", source="poller",
+                       payload={"number": pr["number"], "title": pr["title"]})
+            if ev.id in self.seen:
+                continue
+            self.seen.add(ev.id)
+            if pr["head"]["ref"].startswith(self.branch_prefix):
+                continue  # don't review our own fix PRs
+            if self._fresh(pr["updated_at"]) and self.orch.submit(ev):
+                submitted += 1
+        for it in issues:
+            ev = Event(type="issue_opened", repo=repo, id=f"issue-{it['number']}", source="poller",
+                       payload={"number": it["number"], "title": it["title"], "default_branch": "main"})
+            if ev.id in self.seen:
+                continue
+            self.seen.add(ev.id)
+            if it["title"].startswith("Night Shift digest"):
+                continue
+            if self._fresh(it["created_at"]) and self.orch.submit(ev):
+                submitted += 1
+        return submitted
+
     async def tick(self) -> int:
         submitted = 0
         if self.orch.kill.engaged:
             return 0
         for repo in self.repos:
+            submitted += await self._pulls_and_issues(repo)
             try:
                 runs = await self.gh.list_failed_runs(repo)
             except Exception as e:  # noqa: BLE001

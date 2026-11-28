@@ -206,6 +206,40 @@ class Router:
             return {**resp, "cached": False}
         raise RuntimeError("all LLM providers failed: " + "; ".join(fallbacks))
 
+    async def guard_score(self, text: str) -> float | None:
+        """Prompt-injection probability from Groq's Llama Prompt Guard classifier (free tier).
+        Long text is split into chunks; the highest chunk score wins. None = unavailable."""
+        prov = self.providers.get("groq")
+        model = self.cfg.models.get("guard", "meta-llama/llama-prompt-guard-2-86m")
+        if prov is None or not model:
+            return None
+        key = self.cache_key("guard", model, text)
+        if key in self.cache:
+            self.cache_hits += 1
+            return float(self.cache[key]["score"])
+        if self.cfg.mock or self.cooldown_until.get("groq_guard", 0) > time.time():
+            return None
+        chunks = [text[i : i + 1800] for i in range(0, min(len(text), 1800 * 4), 1800)]
+        best = 0.0
+        for chunk in chunks:
+            r = await self.client.post(
+                GroqProvider.base_url,
+                json={"model": model, "messages": [{"role": "user", "content": chunk}]},
+                headers={"Authorization": f"Bearer {prov.api_key}"},
+            )
+            if r.status_code == 429:
+                self.cooldown_until["groq_guard"] = time.time() + 60
+                return None
+            if r.status_code >= 400:
+                return None
+            try:
+                best = max(best, float(r.json()["choices"][0]["message"]["content"].strip()))
+            except (KeyError, IndexError, ValueError):
+                return None
+        self.calls["prompt_guard"] = self.calls.get("prompt_guard", 0) + 1
+        self._store(key, {"score": best})
+        return best
+
     def stats(self) -> dict:
         now = time.time()
         return {

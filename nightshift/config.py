@@ -40,6 +40,9 @@ class PolicyConfig:
     max_lines_changed: int = 150
     approval_paths: list[str] = field(default_factory=list)
     max_prs_per_day: int = 10
+    allowed_labels: list[str] = field(default_factory=lambda: [
+        "bug", "docs", "enhancement", "question", "security", "needs-info", "duplicate", "suspicious",
+    ])
 
 
 @dataclass

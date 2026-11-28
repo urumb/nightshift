@@ -64,7 +64,7 @@ HARD_DENY_TOOLS = {
     "shell_host": "Commands only run inside the sandbox, never on the host.",
 }
 
-READ_TOOLS = {"read_logs", "read_file", "read_diff", "read_issue", "read_pr", "list_runs", "list_tree", "code_graph"}
+READ_TOOLS = {"read_logs", "read_file", "read_diff", "read_issue", "read_pr", "list_runs", "list_tree", "list_issues", "code_graph"}
 
 WORKER_TOOLS: dict[str, set[str]] = {
     "ci_doctor": READ_TOOLS | {"comment", "create_branch", "push_branch", "open_pr", "run_sandbox", "web_search"},
@@ -74,7 +74,7 @@ WORKER_TOOLS: dict[str, set[str]] = {
     "system": READ_TOOLS,
 }
 
-OUTBOUND_TEXT_TOOLS = {"comment", "open_pr", "open_issue", "push_branch"}
+OUTBOUND_TEXT_TOOLS = {"comment", "open_pr", "open_issue", "push_branch", "web_search"}
 
 TEST_PATH = re.compile(r"(^|/)(tests?/|test_[^/]*\.py$|[^/]*_test\.py$|[^/]*\.test\.[jt]sx?$|[^/]*\.spec\.[jt]sx?$)")
 
@@ -137,6 +137,11 @@ class Policy:
             if action.params.get("force"):
                 return Decision(Verdict.DENY, HARD_DENY_TOOLS["force_push"])
 
+        if tool in {"add_label", "remove_label"}:
+            bad = [l for l in action.params.get("labels", []) if l not in self.cfg.allowed_labels]
+            if bad:
+                return Decision(Verdict.DENY, f"labels not on the allowlist: {bad}")
+
         if tool == "push_branch":
             d = self._check_patch(action.params.get("files", []))
             if d.verdict is not Verdict.ALLOW:
@@ -152,8 +157,9 @@ class Policy:
                 return Decision(Verdict.DENY, HARD_DENY_TOOLS["enable_auto_merge"])
 
         # The sandbox has no network and no secrets, so testing stays safe on flagged input.
-        # Comments are still leak-checked above. Everything else that writes needs a human.
-        if tainted and tool not in READ_TOOLS and tool not in {"comment", "run_sandbox"}:
+        # Comments are leak-checked above; labels come from a fixed allowlist.
+        # Everything else that writes (branches, pushes, PRs, web queries) needs a human.
+        if tainted and tool not in READ_TOOLS and tool not in {"comment", "run_sandbox", "add_label"}:
             return Decision(Verdict.NEEDS_APPROVAL, "input was flagged as a possible injection; write actions need a human")
 
         return Decision(Verdict.ALLOW, "allowed by policy")
@@ -161,7 +167,7 @@ class Policy:
     def _check_outbound_text(self, action: Action) -> Decision | None:
         """Block anything that would publish a credential."""
         parts: list[str] = []
-        for key in ("body", "title", "message"):
+        for key in ("body", "title", "message", "query"):
             if key in action.params:
                 parts.append(str(action.params[key]))
         for f in action.params.get("files", []) or []:
