@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import time
 from pathlib import Path
 
 from .app import App, build_app
@@ -11,6 +13,7 @@ from .tools.github import GitHub
 from .tools.sandbox import Sandbox, SandboxConfig
 from .tools.keenable import Keenable
 from .workers.ci_doctor import CIDoctor
+from .workers.digest import Digest, summarise
 from .workers.reviewer import Reviewer
 from .workers.triage import Triage
 
@@ -35,6 +38,7 @@ class Agent:
         orch.route("ci_failed", CIDoctor)
         orch.route("pr_opened", Reviewer)
         orch.route("issue_opened", Triage)
+        orch.route("digest", Digest)
         self.poller = Poller(self.gh, orch, cfg.policy.allowed_repos, cfg.poll_seconds, cfg.data_dir / "seen_events.json", cfg.policy.branch_prefix)
 
     async def start_background(self) -> list[asyncio.Task]:
@@ -44,7 +48,24 @@ class Agent:
         return [
             asyncio.create_task(orch.watch_kill_file(), name="kill-watch"),
             asyncio.create_task(self.poller.loop(), name="poller"),
+            asyncio.create_task(self.digest_loop(self.app.cfg.digest_hour), name="digest"),
         ]
+
+    def digest_event(self) -> Event:
+        state = self.app.cfg.data_dir / "last_digest.json"
+        since = json.loads(state.read_text())["ts"] if state.exists() else time.time() - 86400
+        summary = summarise(self.app.audit.tail(20000), since)
+        state.write_text(json.dumps({"ts": time.time()}))
+        return Event(type="digest", repo=self.app.cfg.policy.allowed_repos[0], source="schedule", payload={"summary": summary})
+
+    async def digest_loop(self, hour: int = 8) -> None:
+        state = self.app.cfg.data_dir / "last_digest.json"
+        while True:
+            last = json.loads(state.read_text())["ts"] if state.exists() else 0
+            now = time.localtime()
+            if now.tm_hour >= hour and time.strftime("%Y-%m-%d", time.localtime(last)) != time.strftime("%Y-%m-%d", now):
+                self.app.orch.submit(self.digest_event())
+            await asyncio.sleep(300)
 
     async def trigger_run(self, repo: str, run_id: int) -> None:
         """Process one specific failed run now (manual / demo trigger)."""

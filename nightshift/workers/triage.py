@@ -136,8 +136,12 @@ class Triage:
         try:
             verified = await ctx.act("run_sandbox", ref=sha, files=files)
             if not verified["passed"]:
-                ctx.log("docs_fix_dropped", reason="tests fail with the docs change")
-                return None
+                # Only blame the docs change if the tests passed without it.
+                baseline = await ctx.act("run_sandbox", ref=sha)
+                if baseline["passed"]:
+                    ctx.log("docs_fix_dropped", reason="tests fail only with the docs change")
+                    return None
+                ctx.log("docs_fix_kept", reason="tests already fail on the base branch; the docs change adds no failure")
             await ctx.act("create_branch", branch=branch, from_sha=sha)
             await ctx.act("push_branch", branch=branch, files=files, message=f"Night Shift: docs fix for #{n}")
             pr = await ctx.act("open_pr", head=branch, base=ctx.event.payload.get("default_branch", "main"),

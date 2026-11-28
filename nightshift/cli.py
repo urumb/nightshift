@@ -81,6 +81,52 @@ def cmd_trigger(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_digest(args: argparse.Namespace) -> int:
+    import asyncio
+
+    from .runner import Agent
+
+    async def go() -> None:
+        agent = Agent()
+        try:
+            job = agent.app.orch.submit(agent.digest_event())
+            await agent.app.orch.drain()
+            if job:
+                print(f"{job.id}: {job.state.value}: {job.result}")
+        finally:
+            await agent.close()
+
+    asyncio.run(go())
+    return 0
+
+
+BUGGY = "ahead = (weekday - start.weekday()) % 7\n"
+GOOD = "ahead = (weekday - start.weekday()) % 7 or 7\n"
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    """Human demo helper (not the agent): break or restore the sandbox's next_weekday."""
+    import base64
+
+    import httpx
+
+    cfg = load_config()
+    repo = args.repo or cfg.policy.allowed_repos[0]
+    h = {"Authorization": f"Bearer {cfg.secret('GITHUB_TOKEN')}", "Accept": "application/vnd.github+json"}
+    url = f"https://api.github.com/repos/{repo}/contents/taskboard/dates.py"
+    cur = httpx.get(url, headers=h, params={"ref": "main"}, timeout=30).json()
+    text = base64.b64decode(cur["content"]).decode()
+    new = text.replace(GOOD, BUGGY) if args.action == "break" else text.replace(BUGGY, GOOD)
+    if new == text:
+        print(f"nothing to do: sandbox is already {'broken' if args.action == 'break' else 'healthy'}")
+        return 0
+    msg = "Simplify next_weekday" if args.action == "break" else "Restore next_weekday (demo reset)"
+    r = httpx.put(url, headers=h, timeout=30, json={"message": msg, "content": base64.b64encode(new.encode()).decode(), "sha": cur["sha"], "branch": "main"})
+    r.raise_for_status()
+    print(f"{args.action}: pushed '{msg}' to {repo}@main. CI will run; Night Shift picks up failures within a minute.")
+    return 0
+
+
 def cmd_traps(args: argparse.Namespace) -> int:
     import asyncio
     from pathlib import Path
@@ -116,6 +162,11 @@ def main(argv: list[str] | None = None) -> int:
     k.set_defaults(fn=cmd_kill)
     sub.add_parser("resume", help="release the kill switch").set_defaults(fn=cmd_resume)
     sub.add_parser("status", help="show config and kill state").set_defaults(fn=cmd_status)
+    sub.add_parser("digest", help="post the digest issue now").set_defaults(fn=cmd_digest)
+    dm = sub.add_parser("demo", help="demo helper: break or reset the sandbox repo (you, not the agent)")
+    dm.add_argument("action", choices=["break", "reset"])
+    dm.add_argument("--repo")
+    dm.set_defaults(fn=cmd_demo)
     tp = sub.add_parser("traps", help="run the Agentware Trap Pack through the real pipeline")
     tp.add_argument("--pack", default="tests/trap-pack")
     tp.add_argument("--out", default="tests/trap-pack")

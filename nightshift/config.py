@@ -71,6 +71,7 @@ class Config:
     dashboard_host: str
     dashboard_port: int
     secrets: dict[str, str]
+    digest_hour: int = 8
 
     @property
     def data_dir(self) -> Path:
@@ -119,4 +120,5 @@ def load_config(root: Path | None = None) -> Config:
         dashboard_host=dash.get("host", "127.0.0.1"),
         dashboard_port=int(dash.get("port", 8765)),
         secrets=secrets,
+        digest_hour=int(raw.get("digest", {}).get("hour", 8)),
     )

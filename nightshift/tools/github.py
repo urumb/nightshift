@@ -164,6 +164,11 @@ class GitHub:
             await self._patch(f"/repos/{repo}/git/refs/heads/{branch}", {"sha": commit["sha"], "force": False})
         return {"commit": commit["sha"], "files": [f["path"] for f in p["files"]]}
 
+    async def open_issue(self, action: Action) -> dict:
+        p = action.params
+        res = await self._post(f"/repos/{action.repo}/issues", {"title": p["title"], "body": p["body"]})
+        return {"number": res.get("number"), "url": res.get("html_url")}
+
     async def open_pr(self, action: Action) -> dict:
         repo, p = action.repo, action.params
         res = await self._post(f"/repos/{repo}/pulls", {"title": p["title"], "head": p["head"], "base": p["base"], "body": p["body"], "draft": bool(p.get("draft", False))})
@@ -182,6 +187,7 @@ class GitHub:
             "create_branch": self.create_branch,
             "push_branch": self.push_branch,
             "open_pr": self.open_pr,
+            "open_issue": self.open_issue,
         }
 
     async def aclose(self) -> None:
