@@ -592,7 +592,7 @@ function render() {
   const tag = $("tag");
   if (killed) {
     tag.className = "tagbox off"; $("tag-b").textContent = "STOP"; $("tag-t").textContent = "KILL SWITCH ENGAGED";
-    $("h1").innerHTML = `Stopped<br><span class="dim">by the kill switch</span>`;
+    $("h1").innerHTML = `Stopped<br><span class="dim">kill switch on</span>`;
     $("lead").textContent = `${st.kill_reason || "Kill switch engaged"}. In-flight calls were cancelled; nothing runs until you resume.`;
   } else if (running.length) {
     tag.className = "tagbox work"; $("tag-b").textContent = "LIVE"; $("tag-t").textContent = `${(WORKER[focus.worker] || focus.worker).toUpperCase()} · ${focus.id}`;
