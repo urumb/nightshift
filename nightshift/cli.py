@@ -127,6 +127,14 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from .doctor import run_doctor
+
+    report = run_doctor(load_config(), fix=args.fix)
+    print(report.render())
+    return 1 if report.failed else 0
+
+
 def cmd_traps(args: argparse.Namespace) -> int:
     import asyncio
     from pathlib import Path
@@ -168,6 +176,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("resume", help="release the kill switch").set_defaults(fn=cmd_resume)
     sub.add_parser("status", help="show config and kill state").set_defaults(fn=cmd_status)
     sub.add_parser("digest", help="post the digest issue now").set_defaults(fn=cmd_digest)
+    dr = sub.add_parser("doctor", help="check setup: keys, models, GitHub token scope, Docker, ports")
+    dr.add_argument("--fix", action="store_true", help="also build the sandbox Docker image if missing")
+    dr.set_defaults(fn=cmd_doctor)
     dm = sub.add_parser("demo", help="demo helper: break or reset the sandbox repo (you, not the agent)")
     dm.add_argument("action", choices=["break", "reset"])
     dm.add_argument("--repo")

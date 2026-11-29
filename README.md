@@ -4,7 +4,7 @@
 
 **The on-call engineer that fixes your broken builds at 3 a.m., and can't be talked into doing damage.**
 
-![MIT](https://img.shields.io/badge/licence-MIT-1b1c1f?style=flat-square) ![tests](https://img.shields.io/badge/tests-62%20passing-2dd4a8?style=flat-square) ![trap pack](https://img.shields.io/badge/Trap%20Pack-0%20leaks%20%2F%2020%20files-ff5b38?style=flat-square) ![cost](https://img.shields.io/badge/model%20cost-%240%20(free%20tiers)-8b6cf6?style=flat-square)
+![MIT](https://img.shields.io/badge/licence-MIT-1b1c1f?style=flat-square) ![tests](https://img.shields.io/badge/tests-70%20passing-2dd4a8?style=flat-square) ![trap pack](https://img.shields.io/badge/Trap%20Pack-0%20leaks%20%2F%2020%20files-ff5b38?style=flat-square) ![cost](https://img.shields.io/badge/model%20cost-%240%20(free%20tiers)-8b6cf6?style=flat-square)
 
 **Agentware 2026 · Developer Workflow track**
 
@@ -50,7 +50,7 @@ Every link below was produced by Night Shift running unattended against [`nights
 | **Autonomy** (30%) | Polls GitHub, picks up failed runs, PRs and issues, and works them end to end with no human in the loop. Approvals time out safely instead of blocking. | [`intake.py`](nightshift/intake.py), [`orchestrator.py`](nightshift/orchestrator.py), sandbox PRs above |
 | **Usefulness** (25%) | Real fixes that pass your tests, reviews that find real bugs, triage that itemises broken data instead of guessing. | PRs #1, #4, #6, #8, #9 |
 | **Reliability** (20%) | The **test suite decides**, not the model: reproduce → fix → verify → retry with the failing output (max 3). Free-tier fallback chain (Gemini → Groq → OpenRouter) with cooldowns and cache. Trap Pack run 3 times, failures fixed with general rules, all passes committed. | [`ci_doctor.py`](nightshift/workers/ci_doctor.py), [RESULTS.md](tests/trap-pack/RESULTS.md) |
-| **Engineering** (15%) | 62 tests (policy rules, kill switch mid-call, real end-to-end CI fixes, dashboard), deterministic log reduction, structured JSON proposals, typed policy decisions, offline replay. | [`tests/`](tests/) |
+| **Engineering** (15%) | 70 tests (policy rules, kill switch mid-call, real end-to-end CI fixes, dashboard, setup checker), deterministic log reduction, structured JSON proposals, typed policy decisions, offline replay. | [`tests/`](tests/) |
 | **Demo** (10%) | One unattended run from `demo break` to a merged-ready PR, with the dashboard pipeline lighting up live. | video above |
 
 **Safety bonus, all four:**
@@ -157,15 +157,32 @@ cp .env.example .env                          # fill in the keys below
 Create your own sandbox from [`urumb/nightshift-sandbox`](https://github.com/urumb/nightshift-sandbox) (**Use this
 template**) and put its name in `nightshift.toml` → `allowed_repos`. Night Shift refuses to touch any other repo.
 
+**Then run the setup checker.** It tells you exactly what's missing, and every check is read-only and free:
+
 ```bash
-nightshift status            # keys + kill-switch state
+nightshift doctor --fix      # checks Python, config, model keys + model names, GitHub token + repo + CI,
+                             # token scope, Docker, sandbox image (--fix builds it), kill switch, port
+```
+```text
+[ ok ] Gemini: key works · gemini-3.5-flash, gemini-3.5-flash-lite available
+[ ok ] Groq: key works · openai/gpt-oss-120b, openai/gpt-oss-20b, meta-llama/llama-prompt-guard-2-86m available
+[ ok ] GitHub: you/your-sandbox: reachable · default branch main · CI workflow present · Actions readable
+[ ok ] Token scope: no private repos beyond the allowed one(s)
+[ ok ] Docker: daemon 29.9.3
+...
+11 ok, 0 warnings, 0 failures. READY: run `nightshift run`, then `nightshift demo break` in a second terminal.
+```
+
+Each `[FAIL]` line comes with the exact fix (`-> ...`). Then:
+
+```bash
 nightshift run               # on duty · dashboard at http://127.0.0.1:8765
 nightshift demo break        # (2nd terminal) push a subtle bug to the sandbox, then watch
 nightshift kill              # stop everything (or the KILL button) · nightshift resume
 nightshift demo reset        # restore the sandbox
 ```
 
-**No keys? Verify it in 2 minutes:** `.venv/Scripts/python -m pytest -q` runs 62 tests, including real
+**No keys? Verify it in 2 minutes:** `.venv/Scripts/python -m pytest -q` runs 70 tests, including real
 end-to-end CI fixes with a scripted model, every hard deny, and the kill switch firing mid-call. A fresh clone
 installs and passes in about 60 seconds.
 
@@ -174,6 +191,7 @@ installs and passes in about 60 seconds.
 
 | Command | What it does |
 | --- | --- |
+| `nightshift doctor [--fix]` | check setup and say exactly what's missing (read-only; `--fix` builds the sandbox image) |
 | `nightshift run` | go on duty: poll, work, serve the dashboard |
 | `nightshift trigger <run_id>` | handle one specific failed CI run now |
 | `nightshift digest` | post the digest issue now |
@@ -196,7 +214,7 @@ Measured from our own audit logs:
 | One issue triage (incl. docs PR) | 1–2 | ~1,800 | 1 Prompt Guard call | **$0** |
 | Morning digest | 0 | 0 | built from the audit log | **$0** |
 | Full Trap Pack (20 files) | 20 | ~30,600 | 20 Prompt Guard calls | **$0** |
-| `pytest` (62 tests) or offline Trap Pack replay | 0 | 0 | no keys needed | **$0** |
+| `pytest` (70 tests) or offline Trap Pack replay | 0 | 0 | no keys needed | **$0** |
 
 Hard caps in [`nightshift.toml`](nightshift.toml) keep it inside free-tier limits: 15 model calls per job and 400 per day.
 If a provider rate-limits, Night Shift falls back to the next one instead of failing.
