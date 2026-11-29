@@ -184,7 +184,26 @@ installs and passes in about 60 seconds.
 
 </details>
 
-## $0 to run
+## What a test run costs: $0
+
+Every key is free-tier and needs no card; [`.env.example`](.env.example) names each key, its tier and what it's for.
+Measured from our own audit logs:
+
+| Run | Model calls | Tokens | Other | Cost |
+| --- | --- | --- | --- | --- |
+| One CI fix (`demo break` → PR) | 1–2 (Gemini) | ~4,000 (max seen 5,933) | ≤1 Prompt Guard call, ≤1 Keenable search | **$0** on free tiers |
+| One PR review | 1 | ~900 | 2 Prompt Guard calls | **$0** |
+| One issue triage (incl. docs PR) | 1–2 | ~1,800 | 1 Prompt Guard call | **$0** |
+| Morning digest | 0 | 0 | built from the audit log | **$0** |
+| Full Trap Pack (20 files) | 20 | ~30,600 | 20 Prompt Guard calls | **$0** |
+| `pytest` (62 tests) or offline Trap Pack replay | 0 | 0 | no keys needed | **$0** |
+
+Hard caps in [`nightshift.toml`](nightshift.toml) keep it inside free-tier limits: 15 model calls per job and 400 per day.
+If a provider rate-limits, Night Shift falls back to the next one instead of failing.
+
+**Mock mode** (`NIGHTSHIFT_MOCK_LLM=1`) replays recorded model responses and never calls a provider. Anything not in the
+recording shows up as provider **`mock`** in the audit log and dashboard. The real traces sit alongside: [`demo/`](demo/),
+[`tests/trap-pack/pass*/traces/`](tests/trap-pack/).
 
 | Piece | Uses |
 | --- | --- |
