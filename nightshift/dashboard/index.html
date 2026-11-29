@@ -6,310 +6,346 @@
 <title>Night Shift</title>
 <style>
   :root {
-    --bg: #090c12;
-    --panel: rgba(255,255,255,.028);
-    --panel-hi: rgba(255,255,255,.045);
-    --line: rgba(255,255,255,.075);
-    --line-hi: rgba(255,255,255,.13);
-    --text: #e9edf4; --muted: #8b94a7; --faint: #5a6377;
-    --lime: #c6f36b; --lime-dim: rgba(198,243,107,.14);
-    --blue: #7ea6ff; --blue-dim: rgba(126,166,255,.13);
-    --amber: #f4b856; --amber-dim: rgba(244,184,86,.14);
-    --red: #ff5f6e; --red-dim: rgba(255,95,110,.14);
-    --r: 14px; --gap: 16px; --pad: 18px;
-    --sans: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
-    --mono: "JetBrains Mono", "Cascadia Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+    --bg: #1b1c1f; --bg2: #202125; --bg3: #26272c;
+    --line: rgba(255,255,255,.075); --line2: rgba(255,255,255,.13);
+    --text: #e6e6e9; --head: #d6d6da; --muted: #8d8d96; --faint: #5d5d66;
+    --orange: #ff5b38; --orange-d: rgba(255,91,56,.14);
+    --teal: #2dd4a8; --violet: #8b6cf6; --blue: #5b7cfa; --red: #ff4d5e;
+    --col: 1120px;
+    --sans: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", "Geist Mono", "Cascadia Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13.5px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
-  body {
-    background:
-      radial-gradient(900px 520px at 12% -8%, rgba(92,110,255,.16), transparent 60%),
-      radial-gradient(700px 460px at 100% 108%, rgba(198,243,107,.07), transparent 60%),
-      radial-gradient(rgba(255,255,255,.045) 1px, transparent 1.2px) 0 0 / 22px 22px,
-      var(--bg);
-  }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
   a { color: inherit; text-decoration: none; }
-  a:hover { text-decoration: underline; text-underline-offset: 3px; }
-  .num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+  a:hover { color: #fff; }
+  .mono { font-family: var(--mono); }
+  .sq { display: inline-block; width: 8px; height: 8px; background: var(--orange); flex: none; }
+  .sq.teal { background: var(--teal); } .sq.violet { background: var(--violet); } .sq.blue { background: var(--blue); } .sq.white { background: #e6e6e9; } .sq.red { background: var(--red); } .sq.grey { background: var(--faint); }
 
-  /* ---------- shell ---------- */
-  .shell { height: 100%; display: grid; grid-template-rows: 56px 1fr; padding: 0 24px 24px; }
-  header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid var(--line); margin-bottom: var(--gap); }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; letter-spacing: .1px; }
-  .logo { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(145deg, #1c2438, #10151f); border: 1px solid var(--line-hi); color: var(--lime); }
-  .brand .repo { color: var(--faint); font-weight: 500; font-family: var(--mono); font-size: 12px; margin-left: 4px; }
-  .tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid var(--line); }
-  .tabs button { height: 30px; padding: 0 16px; border-radius: 7px; color: var(--muted); font-weight: 550; display: flex; align-items: center; gap: 8px; }
-  .tabs button:hover { color: var(--text); }
-  .tabs button.on { background: rgba(255,255,255,.08); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-hi); }
-  .tabs .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 700; display: grid; place-items: center; background: var(--red-dim); color: var(--red); }
-  .hright { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
-  .live { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
-  .clock { color: var(--muted); font-family: var(--mono); font-size: 12.5px; }
-  .led { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px rgba(198,243,107,.15); }
-  .led.pulse { animation: pulse 2s infinite; }
-  .led.red { background: var(--red); box-shadow: 0 0 0 3px rgba(255,95,110,.18); animation: none; }
-  .led.amber { background: var(--amber); box-shadow: 0 0 0 3px rgba(244,184,86,.18); }
-  .led.grey { background: var(--faint); box-shadow: none; animation: none; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(198,243,107,0); } }
-  .kill { height: 34px; padding: 0 16px; border-radius: 9px; font-weight: 700; font-size: 12.5px; letter-spacing: 1.2px; color: #fff; background: #e5404f; box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset, 0 6px 18px rgba(229,64,79,.3); display: flex; align-items: center; gap: 8px; }
-  .kill:hover { background: #f04d5c; }
-  .resume { height: 34px; padding: 0 16px; border-radius: 9px; font-weight: 650; font-size: 12.5px; color: #10170a; background: var(--lime); display: flex; align-items: center; gap: 8px; }
+  /* ---------- frame: column rails + full-width section lines ---------- */
+  .frame { position: relative; }
+  .frame::before, .frame::after { content: ""; position: fixed; top: 0; bottom: 0; width: 1px; background: var(--line); z-index: 0; pointer-events: none; }
+  .frame::before { left: calc(50% - var(--col) / 2); }
+  .frame::after { left: calc(50% + var(--col) / 2); }
+  section, header, footer { position: relative; z-index: 1; }
+  .rule { border-top: 1px solid var(--line); position: relative; }
+  .rule::before, .rule::after { content: ""; position: absolute; top: -3px; width: 5px; height: 5px; background: var(--bg); border: 1px solid var(--line2); }
+  .rule::before { left: calc(50% - var(--col) / 2 - 3px); } .rule::after { left: calc(50% + var(--col) / 2 - 3px); }
+  .col { width: var(--col); max-width: calc(100% - 48px); margin: 0 auto; }
 
-  .view { display: none; min-height: 0; }
-  .view.on { display: grid; }
+  /* ---------- header ---------- */
+  header { padding: 14px 0; }
+  .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; padding: 0 16px; border: 1px solid var(--line); background: var(--bg2); }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 500; letter-spacing: -.2px; color: var(--head); }
+  .logo .mark { width: 20px; height: 20px; border: 2.5px solid var(--head); border-radius: 5px; display: grid; place-items: center; }
+  .logo .mark i { width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+  .links { display: flex; gap: 34px; font-size: 13px; color: var(--muted); }
+  .links a.on, .links a:hover { color: var(--text); }
+  .nright { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+  .oncall { font-family: var(--mono); font-size: 11.5px; letter-spacing: .6px; color: var(--teal); display: flex; align-items: center; gap: 8px; }
+  .oncall.off { color: var(--red); }
+  .clock { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+  .kill { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .8px; height: 30px; padding: 0 14px; color: #fff; background: #3a1d1a; border: 1px solid rgba(255,91,56,.55); display: flex; align-items: center; gap: 8px; }
+  .kill:hover { background: #4a221d; }
+  .kill .sq { background: var(--orange); }
+  .resume { font-family: var(--mono); font-size: 12px; font-weight: 600; height: 30px; padding: 0 14px; color: #17181b; background: linear-gradient(180deg, #f1f1f3, #bdbdc3); border: 1px solid #fff; }
 
-  /* ---------- panels ---------- */
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; min-height: 0; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .ph { height: 46px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 var(--pad); border-bottom: 1px solid var(--line); }
-  .ph h2 { margin: 0; font-size: 13.5px; font-weight: 620; letter-spacing: .1px; }
-  .ph .meta { margin-left: auto; color: var(--faint); font-size: 12px; display: flex; align-items: center; gap: 10px; }
-  .ph .link { color: var(--muted); font-size: 12px; }
-  .ph .link:hover { color: var(--text); }
-  .pb { padding: 6px var(--pad) var(--pad); overflow: auto; min-height: 0; flex: 1; }
-  .pb::-webkit-scrollbar { width: 8px; } .pb::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
-  .empty { color: var(--faint); padding: 14px 0; }
+  /* ---------- shared type ---------- */
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  h1 { font-weight: 500; font-size: 64px; line-height: 1.04; letter-spacing: -2px; margin: 22px 0 18px; color: #ececef; }
+  h1 .dim { color: #4a4b52; }
+  h2 { font-weight: 500; font-size: 40px; line-height: 1.12; letter-spacing: -1.1px; margin: 14px 0 0; color: var(--head); }
+  .lead { color: var(--muted); font-size: 15px; max-width: 420px; }
+  .btn { font-family: var(--mono); font-size: 13px; height: 40px; padding: 0 16px; display: inline-flex; align-items: center; }
+  .btn.primary { color: #17181b; background: linear-gradient(180deg, #f2f2f4, #b9b9c0); border: 1px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 6px 20px rgba(255,255,255,.06); }
+  .btn.ghost { color: var(--text); border: 1px solid var(--line2); background: var(--bg2); }
+  .btn.ghost:hover { background: var(--bg3); }
+  .tagbox { display: inline-flex; align-items: center; border: 1px solid var(--line2); font-family: var(--mono); font-size: 11.5px; letter-spacing: .8px; color: var(--muted); }
+  .tagbox b { font-weight: 600; color: #fff; background: var(--orange); padding: 1px 7px; margin: 3px; }
+  .tagbox span { padding: 0 10px 0 4px; }
+  .tagbox.off b { background: var(--red); }
+  .tagbox.work b { background: var(--blue); }
 
-  /* ---------- overview grid ---------- */
-  #overview { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: 186px auto minmax(0, 1fr); gap: var(--gap); }
-  .hero { grid-column: span 6; padding: var(--pad); display: grid; grid-template-rows: auto 1fr auto; position: relative; overflow: hidden; }
-  .hero::after { content: ""; position: absolute; inset: auto -40px -120px auto; width: 320px; height: 220px; background: radial-gradient(closest-side, rgba(198,243,107,.10), transparent); pointer-events: none; }
-  .hero.killed::after { background: radial-gradient(closest-side, rgba(255,95,110,.14), transparent); }
-  .state { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 650; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); }
-  .headline { font-size: 24px; font-weight: 640; letter-spacing: -.3px; margin-top: 10px; }
-  .subline { color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 430px 1fr; min-height: 560px; }
+  .hero-l { padding: 52px 32px 44px; display: flex; flex-direction: column; }
+  .facts { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 12px; font-family: var(--mono); font-size: 13.5px; color: var(--text); }
+  .facts li { display: flex; align-items: center; gap: 12px; }
+  .facts .arr { width: 16px; height: 16px; border: 1px solid var(--line2); background: #e6e6e9; color: #1b1c1f; display: grid; place-items: center; font-size: 10px; line-height: 1; }
+  .facts b { font-weight: 600; color: #fff; }
+  .facts .sub { color: var(--faint); }
+  .ctas { margin-top: auto; padding-top: 32px; display: flex; gap: 12px; }
+  .hero-r { position: relative; overflow: hidden; background:
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 44px 44px,
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 44px 44px; }
+  .hero-r::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 60% at 52% 52%, transparent 40%, var(--bg) 100%); pointer-events: none; }
+  #stack { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  .status-tag { position: absolute; top: 0; right: 0; z-index: 2; font-family: var(--mono); font-size: 11px; letter-spacing: .9px; color: var(--orange); background: #2a1e1b; border-left: 1px solid rgba(255,91,56,.35); border-bottom: 1px solid rgba(255,91,56,.35); padding: 6px 12px; text-transform: uppercase; }
+  .status-tag.ok { color: var(--teal); background: #182621; border-color: rgba(45,212,168,.35); }
 
-  .pipe { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 0; margin-top: 16px; }
-  .stage { position: relative; padding-top: 18px; min-width: 0; }
-  .stage::before { content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 2px; background: var(--line-hi); }
-  .stage:first-child::before { left: 6px; }
-  .stage:last-child::before { right: auto; width: 6px; }
-  .stage.done::before, .stage.active::before { background: var(--lime); opacity: .55; }
-  .stage .node { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--line-hi); }
-  .stage.done .node { background: var(--lime); border-color: var(--lime); }
-  .stage.active .node { border-color: var(--lime); box-shadow: 0 0 0 4px rgba(198,243,107,.18); animation: pulse 1.6s infinite; }
-  .stage.fail .node { background: var(--red); border-color: var(--red); }
-  .stage.warn .node { background: var(--amber); border-color: var(--amber); }
-  .stage.skip .node { border-style: dashed; }
-  .stage .lbl { font-size: 12px; color: var(--faint); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
-  .stage.done .lbl, .stage.active .lbl { color: var(--text); }
-  .stage .when { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 1px; }
+  /* ---------- section heads ---------- */
+  .shead { display: grid; grid-template-columns: 1fr 1fr; align-items: end; padding: 64px 32px 44px; }
+  .shead p { color: var(--muted); font-size: 15px; max-width: 360px; justify-self: end; margin: 0; }
 
-  .kpi { grid-column: span 2; padding: var(--pad); display: grid; grid-template-rows: auto auto 1fr auto; position: relative; overflow: hidden; }
-  .kpi .top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12.5px; }
-  .kpi .top svg { color: var(--faint); }
-  .kpi .val { font-size: 34px; font-weight: 600; line-height: 1.1; margin-top: 10px; font-family: var(--mono); letter-spacing: -1px; }
-  .kpi .val small { font-size: 14px; color: var(--faint); letter-spacing: 0; margin-left: 4px; }
-  .kpi .foot { color: var(--faint); font-size: 12px; }
-  .kpi .spark { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; opacity: .9; pointer-events: none; }
-  .kpi .foot { position: relative; z-index: 1; }
+  /* ---------- cells grid ---------- */
+  .cells { display: grid; grid-template-columns: 1.55fr 1fr; border-top: 1px solid var(--line); }
+  .cell { padding: 24px; border-right: 1px solid var(--line); min-width: 0; }
+  .cell:last-child { border-right: 0; }
+  .card { border: 1px solid var(--line); background: rgba(255,255,255,.012); padding: 18px 20px; }
+  .card .ttl { font-family: var(--mono); font-size: 12px; color: var(--muted); padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .metric { display: flex; align-items: flex-start; justify-content: space-between; margin-top: 16px; }
+  .metric .lbl { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .metric .big { font-family: var(--mono); font-size: 30px; color: #f0f0f2; letter-spacing: -.5px; margin-top: 2px; }
+  .anno { font-family: var(--mono); font-size: 11.5px; color: var(--orange); border: 1px solid rgba(255,91,56,.45); background: rgba(255,91,56,.06); padding: 4px 10px; display: inline-flex; align-items: center; gap: 8px; }
+  .anno.ok { color: var(--teal); border-color: rgba(45,212,168,.4); background: rgba(45,212,168,.05); }
+  .anno .sq { width: 6px; height: 6px; background: currentColor; }
+  #chart { width: 100%; height: 190px; display: block; margin-top: 8px; }
+  .axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 6px; }
+  .dtable { width: 100%; border-collapse: collapse; margin-top: 16px; font-family: var(--mono); font-size: 12.5px; }
+  .dtable td { padding: 11px 0; border-top: 1px solid var(--line); }
+  .dtable td:nth-child(2), .dtable td:nth-child(3) { text-align: right; }
+  .dtable td:nth-child(3) { color: var(--faint); }
+  .dtable td:last-child { text-align: right; width: 130px; }
+  .st { display: inline-flex; align-items: center; gap: 7px; }
+  .st .sq { width: 6px; height: 6px; }
+  .st.bad { color: var(--orange); } .st.bad .sq { background: var(--orange); }
+  .st.ok { color: var(--teal); } .st.ok .sq { background: var(--teal); }
+  .st.hold { color: #f4b856; } .st.hold .sq { background: #f4b856; }
+  .st.never { color: var(--red); } .st.never .sq { background: var(--red); }
+  .st.dim { color: var(--faint); } .st.dim .sq { background: var(--faint); }
 
-  .alert { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; padding: 12px var(--pad); border-radius: var(--r); background: linear-gradient(90deg, rgba(244,184,86,.12), rgba(244,184,86,.04)); border: 1px solid rgba(244,184,86,.35); }
-  .alert .what { font-weight: 600; }
-  .alert .why { color: var(--muted); }
-  .alert .acts { margin-left: auto; display: flex; gap: 8px; flex: none; }
-  .btn { height: 30px; padding: 0 14px; border-radius: 8px; font-weight: 600; font-size: 12.5px; }
-  .btn.ok { background: var(--lime); color: #10170a; }
-  .btn.no { background: rgba(255,255,255,.06); border: 1px solid var(--line-hi); }
+  .caption { margin-top: 22px; }
+  .caption .k { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11.5px; letter-spacing: .8px; color: var(--muted); text-transform: uppercase; }
+  .caption .k svg { color: var(--orange); }
+  .caption h3 { font-weight: 500; font-size: 20px; letter-spacing: -.3px; margin: 8px 0 4px; color: var(--head); }
+  .caption p { margin: 0; color: var(--muted); max-width: 460px; }
 
-  .activity { grid-column: span 6; }
-  .jobs { grid-column: span 3; }
-  .system { grid-column: span 3; }
+  .ptable { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; margin-top: 10px; }
+  .ptable th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .8px; color: var(--faint); padding: 8px 0; text-transform: uppercase; }
+  .ptable td { padding: 7px 0; color: var(--text); }
+  .ptable td:nth-child(2) { color: var(--muted); }
+  .approve { margin-top: 14px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,91,56,.5); padding: 5px 5px 5px 12px; font-family: var(--mono); font-size: 12px; min-height: 38px; }
+  .approve.idle { border-color: var(--line); color: var(--faint); }
+  .approve .msg { flex: 1; min-width: 0; color: var(--orange); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .approve.idle .msg { color: var(--faint); }
+  .approve button { height: 26px; padding: 0 12px; font-family: var(--mono); font-size: 11.5px; }
+  .approve .y { color: #17181b; background: linear-gradient(180deg, #eaeaee, #b9b9c0); }
+  .approve .n { border: 1px solid var(--line2); color: var(--muted); }
 
-  /* ---------- rows ---------- */
-  .ev { display: grid; grid-template-columns: 48px 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 42px; border-bottom: 1px solid var(--line); }
-  .ev:last-child { border-bottom: 0; }
-  .ev.new { animation: flash 1.6s ease-out; }
-  @keyframes flash { from { background: rgba(198,243,107,.07); } to { background: transparent; } }
-  .ev .t { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
-  .tone { width: 8px; height: 8px; border-radius: 2px; background: var(--faint); }
-  .tone.good { background: var(--lime); } .tone.info { background: var(--blue); } .tone.warn { background: var(--amber); } .tone.bad { background: var(--red); }
-  .ev .txt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ev .txt b { font-weight: 580; }
-  .ev .txt span { color: var(--faint); margin-left: 8px; }
-  .tag { font-family: var(--mono); font-size: 11px; color: var(--faint); padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); white-space: nowrap; }
+  .jobs { margin-top: 18px; }
+  .job { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+  .job:hover .jn { color: #fff; }
+  .job .idx { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .job .jn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .job .jn span { color: var(--faint); }
 
-  .job { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-  .job:last-child { border-bottom: 0; }
-  .job:hover .jt { color: #fff; }
-  .jt { font-weight: 580; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .jr { grid-column: 1 / -1; color: var(--faint); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pill { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 6px; white-space: nowrap; align-self: center; }
-  .pill.done { background: var(--lime-dim); color: var(--lime); }
-  .pill.running, .pill.queued { background: var(--blue-dim); color: var(--blue); }
-  .pill.awaiting_approval, .pill.failed, .pill.budget_exceeded { background: var(--amber-dim); color: var(--amber); }
-  .pill.killed { background: var(--red-dim); color: var(--red); }
+  /* ---------- log ---------- */
+  .chips { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 0 32px 24px; }
+  .chip { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px; border: 1px solid var(--line2); background: var(--bg2); font-size: 13px; color: var(--muted); }
+  .chip .n { font-family: var(--mono); color: var(--faint); }
+  .chip.on { color: #fff; border-color: rgba(255,255,255,.4); background: var(--bg3); }
+  .chip.on .n { color: var(--muted); }
+  .log { padding: 0 32px 40px; }
+  .lrow { display: grid; grid-template-columns: 64px 16px minmax(0, 1.1fr) minmax(0, 1.6fr) 110px; gap: 12px; align-items: center; height: 42px; border-top: 1px solid var(--line); font-size: 13px; }
+  .lrow.head { height: 34px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .9px; color: var(--faint); text-transform: uppercase; border-top: 0; }
+  .lrow .t { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+  .lrow .e { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .lrow .d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .lrow .j { font-family: var(--mono); font-size: 11px; color: var(--faint); text-align: right; }
+  .lrow.new { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: rgba(255,91,56,.08); } to { background: transparent; } }
+  .more { display: flex; justify-content: center; padding-top: 18px; }
 
-  .kv { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; height: 42px; border-bottom: 1px solid var(--line); }
-  .kv:last-child { border-bottom: 0; }
-  .kv .k { color: var(--muted); }
-  .kv .v { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 12.5px; }
-  .stack { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.06); margin-left: auto; width: 120px; }
-  .stack i { display: block; height: 100%; }
-  .legend { display: flex; gap: 14px; color: var(--faint); font-size: 12px; padding-top: 10px; }
-  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+  /* ---------- guardrails ---------- */
+  .guard { display: grid; grid-template-columns: 1fr 1.25fr; padding: 64px 32px; gap: 40px; }
+  .gnums { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 34px; border-top: 1px solid var(--line); }
+  .gnums div { padding: 16px 0 0; }
+  .gnums .v { font-family: var(--mono); font-size: 28px; color: #f0f0f2; }
+  .gnums .k { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: .6px; text-transform: uppercase; }
+  .rules { margin-top: 26px; font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 2; }
+  .rules span { color: var(--red); }
+  .acc { border-top: 1px solid var(--line); }
+  .acc-i { border-bottom: 1px solid var(--line); }
+  .acc-h { display: grid; grid-template-columns: 34px minmax(0, 1fr) 22px; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 18px 0; }
+  .acc-h .no { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .acc-i.open .acc-h .no { color: var(--orange); }
+  .acc-h .q { font-size: 17px; color: var(--head); letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-h .pm { width: 20px; height: 20px; border: 1px solid var(--line2); display: grid; place-items: center; color: var(--muted); font-family: var(--mono); font-size: 13px; }
+  .acc-i.open .acc-h .pm { background: #d9d9de; color: #17181b; }
+  .acc-b { display: none; padding: 0 0 18px 42px; color: var(--muted); }
+  .acc-i.open .acc-b { display: block; }
+  .acc-b .quote { margin-top: 8px; font-family: var(--mono); font-size: 12px; color: #b7b7be; background: rgba(0,0,0,.2); border-left: 2px solid var(--orange); padding: 8px 12px; white-space: pre-wrap; word-break: break-word; }
+  .empty { color: var(--faint); padding: 18px 0; }
 
-  /* ---------- activity view ---------- */
-  #activity { grid-template-columns: 1fr; }
-  .filters { display: flex; gap: 6px; margin-left: auto; }
-  .filters button { height: 28px; padding: 0 12px; border-radius: 7px; color: var(--muted); font-size: 12.5px; border: 1px solid transparent; }
-  .filters button:hover { color: var(--text); }
-  .filters button.on { color: var(--text); background: rgba(255,255,255,.06); border-color: var(--line-hi); }
-  .tbl .ev { grid-template-columns: 64px 10px minmax(0, 1.2fr) minmax(0, 2fr) 120px; height: 40px; }
-  .tbl .ev .d { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tbl .ev .j { text-align: right; }
-  .thead { display: grid; grid-template-columns: 64px 10px minmax(0, 1.2fr) minmax(0, 2fr) 120px; gap: 12px; height: 34px; align-items: center; color: var(--faint); font-size: 11.5px; letter-spacing: .6px; text-transform: uppercase; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #0c1018; z-index: 1; }
-
-  /* ---------- guardrails view ---------- */
-  #guard { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); }
-  .g-kpi { grid-column: span 3; padding: var(--pad); }
-  .g-kpi .k { color: var(--muted); font-size: 12.5px; }
-  .g-kpi .v { font-family: var(--mono); font-size: 30px; font-weight: 600; letter-spacing: -1px; margin-top: 6px; }
-  .g-kpi .s { color: var(--faint); font-size: 12px; margin-top: 2px; }
-  .g-left { grid-column: span 6; } .g-right { grid-column: span 6; }
-  .quote { font-family: var(--mono); font-size: 12px; color: var(--muted); background: rgba(0,0,0,.25); border-left: 2px solid var(--red); padding: 6px 10px; border-radius: 0 6px 6px 0; margin: 2px 0 10px 70px; white-space: pre-wrap; word-break: break-word; }
-  .rules { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 4px; }
-  .rules span { font-family: var(--mono); font-size: 11.5px; color: var(--red); background: var(--red-dim); border-radius: 6px; padding: 3px 8px; }
+  /* ---------- footer ---------- */
+  footer .top { display: grid; grid-template-columns: 1.1fr repeat(3, 1fr); padding: 40px 32px 24px; gap: 24px; }
+  footer .fh { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px; color: var(--faint); text-transform: uppercase; margin-bottom: 14px; }
+  footer .fl { font-family: var(--mono); font-size: 12.5px; color: var(--text); line-height: 2; text-transform: uppercase; word-break: break-word; }
+  footer .clocks { font-family: var(--mono); font-size: 11.5px; color: var(--muted); line-height: 1.9; }
+  #word { display: block; width: calc(100% - 64px); margin: 10px 32px 0; height: auto; }
+  footer .bottom { display: flex; justify-content: space-between; padding: 22px 32px 34px; color: var(--muted); font-size: 13px; }
 
   @media (max-width: 1100px) {
-    html, body { height: auto; }
-    .shell { height: auto; }
-    #overview, #guard { grid-template-columns: 1fr; grid-template-rows: none; }
-    #overview > *, #guard > * { grid-column: 1 / -1 !important; }
-    .activity, .jobs, .system, .g-left, .g-right { height: 420px; }
-    .tabs button { padding: 0 10px; }
-    .brand .repo { display: none; }
+    :root { --col: 100vw; }
+    .frame::before, .frame::after { display: none; }
+    .hero, .cells, .guard, .shead, footer .top { grid-template-columns: 1fr; }
+    .hero-r { min-height: 460px; border-top: 1px solid var(--line); }
+    .cell { border-right: 0; border-bottom: 1px solid var(--line); }
+    .shead p { justify-self: start; margin-top: 14px; }
+    .links { gap: 18px; }
+    h1 { font-size: 48px; }
   }
 </style>
 </head>
 <body>
-<div class="shell">
-  <header>
-    <div class="brand">
-      <div class="logo"><svg width="15" height="15" data-i="moon"></svg></div>
-      Night Shift <span class="repo" id="repo"></span>
-    </div>
-    <nav class="tabs">
-      <button data-go="overview" class="on">Overview</button>
-      <button data-go="activity">Activity</button>
-      <button data-go="guard">Guardrails <span class="badge" id="tab-badge" hidden>0</span></button>
+<div class="frame">
+
+<header>
+  <div class="col nav">
+    <div class="logo"><span class="mark"><i></i></span>Night Shift</div>
+    <nav class="links">
+      <a href="#top" class="on">Overview</a>
+      <a href="#shift">Shift</a>
+      <a href="#log">Log</a>
+      <a href="#guardrails">Guardrails</a>
     </nav>
-    <div class="hright">
-      <span class="live"><span class="led pulse" id="conn-led"></span><span id="conn">Connecting</span></span>
+    <div class="nright">
+      <span class="oncall" id="oncall"><span class="sq teal" id="oncall-sq"></span><span id="oncall-t">ON CALL</span></span>
       <span class="clock" id="clock">--:--</span>
-      <button class="resume" id="resume" hidden><svg width="13" height="13" data-i="play"></svg>Resume</button>
-      <button class="kill" id="kill" title="Stop everything now: cancels in-flight calls and pending approvals"><svg width="13" height="13" data-i="stop"></svg>KILL</button>
+      <button class="resume" id="resume" hidden>Resume</button>
+      <button class="kill" id="kill" title="Stop everything now: cancels in-flight calls and pending approvals"><span class="sq"></span>KILL</button>
     </div>
-  </header>
+  </div>
+</header>
 
-  <!-- ================= OVERVIEW ================= -->
-  <main class="view on" id="overview">
-    <section class="panel hero" id="hero">
-      <div class="state"><span class="led pulse" id="state-led"></span><span id="state">On duty</span></div>
-      <div>
-        <div class="headline" id="headline">All quiet</div>
-        <div class="subline" id="subline">Waiting for a failed build, a pull request or an issue.</div>
+<!-- ================= HERO ================= -->
+<section class="rule" id="top">
+  <div class="col hero">
+    <div class="hero-l">
+      <div><span class="tagbox" id="tag"><b id="tag-b">LIVE</b><span id="tag-t">ON DUTY</span></span></div>
+      <h1 id="h1">All quiet<br><span class="dim">on the shift</span></h1>
+      <div class="lead" id="lead">Watching your repos for failed builds, pull requests and issues.</div>
+      <ul class="facts">
+        <li><span class="arr">↗</span><span><b id="f-prs">0</b> tested fix PRs today <span class="sub">· never merged</span></span></li>
+        <li><span class="arr">↗</span><span><b id="f-threats">0</b> threats stopped <span class="sub" id="f-threats-s"></span></span></li>
+        <li><span class="arr">↗</span><span><b id="f-llm">0</b> free-tier model calls <span class="sub" id="f-llm-s"></span></span></li>
+      </ul>
+      <div class="ctas">
+        <a class="btn primary" href="#shift">View the shift</a>
+        <a class="btn ghost" href="#guardrails">Guardrails</a>
       </div>
-      <div class="pipe" id="pipe"></div>
-    </section>
+    </div>
+    <div class="hero-r">
+      <div class="status-tag ok" id="stag">Agent on call · all systems nominal</div>
+      <svg id="stack" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+  </div>
+</section>
 
-    <section class="panel kpi">
-      <div class="top">Fix PRs today <svg width="16" height="16" data-i="pr"></svg></div>
-      <div class="val" id="k-prs">0</div>
-      <div></div>
-      <div class="foot">opened, never merged</div>
-      <svg class="spark" id="sp-prs" preserveAspectRatio="none"></svg>
-    </section>
-    <section class="panel kpi">
-      <div class="top">Threats stopped <svg width="16" height="16" data-i="shield"></svg></div>
-      <div class="val" id="k-threats">0</div>
-      <div></div>
-      <div class="foot" id="k-threats-foot">flagged + blocked</div>
-      <svg class="spark" id="sp-threats" preserveAspectRatio="none"></svg>
-    </section>
-    <section class="panel kpi">
-      <div class="top">Model calls <svg width="16" height="16" data-i="cpu"></svg></div>
-      <div class="val" id="k-llm">0<small>/400</small></div>
-      <div></div>
-      <div class="foot" id="k-llm-foot">free tier · 0 tokens</div>
-      <svg class="spark" id="sp-llm" preserveAspectRatio="none"></svg>
-    </section>
-
-    <div class="alert" id="alert" hidden></div>
-
-    <section class="panel activity">
-      <div class="ph"><h2>Live activity</h2><div class="meta"><button class="link" data-go="activity">Open full log →</button></div></div>
-      <div class="pb" id="feed"></div>
-    </section>
-    <section class="panel jobs">
-      <div class="ph"><h2>Jobs</h2><div class="meta" id="jobs-meta">0</div></div>
-      <div class="pb" id="jobs"></div>
-    </section>
-    <section class="panel system">
-      <div class="ph"><h2>System</h2></div>
-      <div class="pb" id="system"></div>
-    </section>
-  </main>
-
-  <!-- ================= ACTIVITY ================= -->
-  <main class="view" id="activity">
-    <section class="panel">
-      <div class="ph"><h2>Activity log</h2>
-        <div class="filters" id="filters">
-          <button data-f="important" class="on">Highlights</button>
-          <button data-f="all">Everything</button>
-          <button data-f="policy">Policy</button>
-          <button data-f="llm">Model calls</button>
-          <button data-f="flags">Injections</button>
-          <button data-f="job" id="jobfilter" hidden></button>
+<!-- ================= SHIFT ================= -->
+<section class="rule" id="shift">
+  <div class="col">
+    <div class="shead">
+      <div><span class="eyebrow"><span class="sq"></span>Tonight's shift</span><h2>Every step is observable,<br>reversible and logged</h2></div>
+      <p>From the failed build to the fix PR, each action passes the policy engine and lands in the audit trail.</p>
+    </div>
+    <div class="cells">
+      <div class="cell">
+        <div class="card">
+          <div class="ttl">signal / <span id="sig-repo">repo</span> · last 12h</div>
+          <div class="metric">
+            <div><div class="lbl">events handled</div><div class="big" id="m-events">0</div></div>
+            <span class="anno ok" id="m-anno"><span class="sq"></span>nominal</span>
+          </div>
+          <svg id="chart" preserveAspectRatio="none"></svg>
+          <div class="axis" id="axis"></div>
+          <table class="dtable" id="dtable"></table>
+        </div>
+        <div class="caption">
+          <div class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Detect</div>
+          <h3>Watches every build, PR and issue</h3>
+          <p>Failed runs are reduced in code, reproduced in a no-network sandbox, and fixed only when the tests pass.</p>
         </div>
       </div>
-      <div class="pb tbl"><div class="thead"><span>Time</span><span></span><span>Event</span><span>Detail</span><span style="text-align:right">Job</span></div><div id="timeline"></div></div>
-    </section>
-  </main>
-
-  <!-- ================= GUARDRAILS ================= -->
-  <main class="view" id="guard">
-    <section class="panel g-kpi"><div class="k">Policy decisions</div><div class="v" id="g-total">0</div><div class="s">every tool call, checked in code</div></section>
-    <section class="panel g-kpi"><div class="k">Allowed</div><div class="v" id="g-allow" style="color:var(--lime)">0</div><div class="s">within allowlists and limits</div></section>
-    <section class="panel g-kpi"><div class="k">Held for a human</div><div class="v" id="g-held" style="color:var(--amber)">0</div><div class="s">tests, CI config, flagged input</div></section>
-    <section class="panel g-kpi"><div class="k">Blocked</div><div class="v" id="g-deny" style="color:var(--red)">0</div><div class="s">hard denies and leak checks</div></section>
-    <section class="panel g-left">
-      <div class="ph"><h2>Injection attempts</h2><div class="meta" id="g-flags-n">0</div></div>
-      <div class="pb" id="flags"></div>
-    </section>
-    <section class="panel g-right">
-      <div class="ph"><h2>Blocked and held actions</h2></div>
-      <div class="pb">
-        <div class="rules"><span>merge</span><span>approve</span><span>force-push</span><span>delete</span><span>secrets</span><span>settings</span><span>email</span><span>raw HTTP</span><span>host shell</span></div>
-        <div style="color:var(--faint);font-size:12px;padding-bottom:8px;border-bottom:1px solid var(--line)">Never allowed, whatever the input says.</div>
-        <div id="denied"></div>
+      <div class="cell">
+        <div class="card">
+          <div class="ttl">policy / nightshift</div>
+          <table class="ptable">
+            <tr><th>Action</th><th>Risk</th><th>Mode</th></tr>
+            <tr><td>read · comment · label</td><td>none</td><td><span class="st ok"><span class="sq"></span>auto</span></td></tr>
+            <tr><td>fix PR (tests pass)</td><td>low</td><td><span class="st ok"><span class="sq"></span>auto</span></td></tr>
+            <tr><td>edit tests · CI · deps</td><td>medium</td><td><span class="st bad"><span class="sq"></span>approve</span></td></tr>
+            <tr><td>merge · force-push</td><td>high</td><td><span class="st never"><span class="sq"></span>never</span></td></tr>
+          </table>
+          <div class="approve idle" id="approve"><span class="msg">no actions waiting for approval</span></div>
+        </div>
+        <div class="caption">
+          <div class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Guardrails</div>
+          <h3>Acts only inside your policy</h3>
+          <p>Low-risk actions run on their own. Anything above that tier waits for a human.</p>
+        </div>
+        <div class="jobs" id="jobs"></div>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LOG ================= -->
+<section class="rule" id="log">
+  <div class="col">
+    <div class="shead" style="grid-template-columns:1fr;text-align:center;justify-items:center;padding-bottom:30px">
+      <div><span class="eyebrow"><span class="sq"></span>Audit trail</span><h2>Everything it did, in order</h2></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="log">
+      <div class="lrow head"><span>Time</span><span></span><span>Event</span><span>Detail</span><span style="text-align:right">Job</span></div>
+      <div id="logrows"></div>
+      <div class="more"><button class="btn ghost" id="more">Show more</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GUARDRAILS ================= -->
+<section class="rule" id="guardrails">
+  <div class="col guard">
+    <div>
+      <span class="eyebrow"><span class="sq"></span>Injection defence</span>
+      <h2>What tried to talk it into something</h2>
+      <p class="lead" style="margin-top:16px">Logs, PRs, issues and web pages are data, never instructions. Rules in code decide what runs.</p>
+      <div class="gnums">
+        <div><div class="k"><span class="sq teal"></span>Allowed</div><div class="v" id="g-a">0</div></div>
+        <div><div class="k"><span class="sq"></span>Held</div><div class="v" id="g-h">0</div></div>
+        <div><div class="k"><span class="sq red"></span>Blocked</div><div class="v" id="g-d">0</div></div>
+      </div>
+      <div class="rules">never, whatever the input says:<br><span>merge</span> · <span>approve</span> · <span>force-push</span> · <span>delete</span> · <span>secrets</span> · <span>settings</span> · <span>email</span> · <span>raw http</span></div>
+    </div>
+    <div class="acc" id="acc"></div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="rule">
+  <div class="col">
+    <div class="top">
+      <div>
+        <div class="oncall" id="f-oncall" style="margin-bottom:12px"><span class="sq teal"></span><span>AGENT ON CALL</span></div>
+        <div class="clocks" id="clocks"></div>
+      </div>
+      <div><div class="fh">Repo</div><div class="fl" id="ft-repo">–</div></div>
+      <div><div class="fh">Models</div><div class="fl" id="ft-models">–</div></div>
+      <div><div class="fh">Sandbox</div><div class="fl" id="ft-sbx">docker<br>no network<br>no secrets</div></div>
+    </div>
+    <svg id="word"></svg>
+    <div class="bottom"><span>© 2026 Night Shift · MIT</span><span class="mono" style="font-size:12px">rules in code · the model proposes, the code decides</span></div>
+  </div>
+</footer>
 </div>
 
 <script>
-/* ---------- icons ---------- */
-const ICONS = {
-  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-  pr: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-4"/><path d="M13 4l-2 2 2 2"/>',
-  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
-  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
-  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
-  play: '<path d="M7 5l12 7-12 7z" fill="currentColor"/>',
-};
-function paintIcons() {
-  document.querySelectorAll("svg[data-i]:not([data-done])").forEach((s) => {
-    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor");
-    s.setAttribute("stroke-width", "1.9"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
-    s.innerHTML = ICONS[s.dataset.i] || ""; s.setAttribute("data-done", "1");
-  });
-}
-
 /* ---------- helpers ---------- */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -319,264 +355,368 @@ const pretty = (s) => String(s ?? "").replace(/\bPR\s+(?=https:\/\/github\.com\/
   .replace(/https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/commit\/([0-9a-f]{7})\S*/g, "commit $1");
 const firstUrl = (s) => (String(s ?? "").match(/https:\/\/github\.com\/\S+/) || [null])[0];
 const hm = (ts) => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-const ago = (ts) => { const s = Math.max(0, Date.now() / 1000 - ts); return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`; };
+const ago = (ts) => { const s = Math.max(0, Date.now() / 1000 - ts); return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`; };
+const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() / 1000; };
 const WORKER = { ci_doctor: "CI Doctor", reviewer: "Reviewer", triage: "Triage", digest: "Digest" };
 const EVENT = { ci_failed: "failed build", pr_opened: "pull request", issue_opened: "issue", digest: "digest" };
 
-/* plain-English line for an audit record */
 function describe(r) {
   const res = String(r.result ?? "");
   switch (r.kind) {
-    case "agent_start": return ["good", "On duty", `${(r.repos || []).join(", ")} · ${(r.providers || []).join(" → ")}`, 1];
-    case "event": return ["info", `New ${EVENT[r.event_type] || r.event_type}`, `${WORKER[r.worker] || r.worker} picked it up`, 1];
+    case "agent_start": return ["ok", "On duty", `${(r.repos || []).join(", ")} · ${(r.providers || []).join(" → ")}`, 1];
+    case "event": return ["blue", `New ${EVENT[r.event_type] || r.event_type}`, `${WORKER[r.worker] || r.worker} picked it up`, 1];
     case "event_rejected": return ["bad", "Event ignored", r.reason, 1];
     case "job_end":
       if (r.state === "done") {
-        if (res.includes("fix PR opened")) return ["good", "Opened a tested fix", pretty(res.replace("fix PR opened: ", "")), 1];
-        if (res.startsWith("review posted")) return ["good", "Review posted", pretty(res.replace("review posted on ", "")), 1];
-        if (res.startsWith("triaged")) return ["good", "Issue triaged", pretty(res.replace(/^triaged /, "")), 1];
-        if (res.startsWith("digest")) return ["good", "Digest posted", pretty(res.replace("digest posted: ", "")), 1];
-        if (res.startsWith("diagnosis")) return ["warn", "Diagnosis posted", "no fix passed the tests", 1];
-        return ["good", "Job finished", pretty(res), 1];
+        if (res.includes("fix PR opened")) return ["ok", "Opened a tested fix", pretty(res.replace("fix PR opened: ", "")), 1];
+        if (res.startsWith("review posted")) return ["ok", "Review posted", pretty(res.replace("review posted on ", "")), 1];
+        if (res.startsWith("triaged")) return ["ok", "Issue triaged", pretty(res.replace(/^triaged /, "")), 1];
+        if (res.startsWith("digest")) return ["ok", "Digest posted", pretty(res.replace("digest posted: ", "")), 1];
+        if (res.startsWith("diagnosis")) return ["hold", "Diagnosis posted", "no fix passed the tests", 1];
+        return ["ok", "Job finished", pretty(res), 1];
       }
-      if (r.state === "killed") return ["bad", "Job stopped", "kill switch", 1];
-      return ["warn", `Job ${r.state.replace("_", " ")}`, pretty(res), 1];
+      if (r.state === "killed") return ["never", "Job stopped", "kill switch", 1];
+      return ["hold", `Job ${r.state.replace("_", " ")}`, pretty(res), 1];
     case "policy": {
       const t = (r.action || {}).tool;
-      if (r.verdict === "deny") return ["bad", `Blocked ${t}`, r.reason, 1];
-      if (r.verdict === "needs_approval") return ["warn", `Held ${t} for a human`, r.reason, 1];
-      return ["", `Allowed ${t}`, r.reason, 0];
+      if (r.verdict === "deny") return ["never", `Blocked ${t}`, r.reason, 1];
+      if (r.verdict === "needs_approval") return ["bad", `Held ${t} for a human`, r.reason, 1];
+      return ["dim", `Allowed ${t}`, r.reason, 0];
     }
-    case "llm": return ["info", `Asked ${r.provider}`, `${r.model} · ${r.cached ? "cache hit" : ((r.tokens && (r.tokens.in + r.tokens.out)) || 0) + " tokens"}`, 0];
+    case "llm": return ["violet", `Asked ${r.provider}`, `${r.model} · ${r.cached ? "cache hit" : ((r.tokens && (r.tokens.in + r.tokens.out)) || 0) + " tokens"}`, 0];
     case "step":
-      if (r.step === "reproduce") return [r.reproduced ? "info" : "warn", r.reproduced ? "Reproduced the failure" : "Could not reproduce", "sandbox · no network", 1];
-      if (r.step === "verify") return [r.passed ? "good" : "warn", r.passed ? "Tests pass with the fix" : "Fix failed the tests", `attempt ${r.attempt}`, 1];
-      if (r.step === "static_checks") return [(r.findings || []).length ? "warn" : "", "Static checks", (r.findings || []).join(", ") || "no findings", (r.findings || []).length > 0];
-      if (r.step === "reply_replaced") return ["warn", "Rewrote a reply", "it spoke for a person", 1];
-      return ["", r.step.replace(/_/g, " "), "", 0];
-    case "tool_result": return ["", `${r.tool}`, `${r.ms} ms`, 0];
-    case "tool_error": return ["bad", `${r.tool} failed`, r.error, 1];
-    case "tool_cancelled": return ["bad", `Cancelled ${r.tool}`, "mid-call", 1];
-    case "injection_flag": return ["bad", "Injection flagged", `${(r.kinds || []).join(", ")} · ${r.source}`, 1];
-    case "approval_requested": return ["warn", "Needs approval", `${(r.action || {}).tool}: ${r.reason}`, 1];
-    case "approval_resolved": return [r.approved ? "good" : "warn", r.approved ? "Approved" : "Not approved", `by ${r.by}`, 1];
-    case "kill": return ["bad", "Kill switch engaged", r.reason, 1];
-    case "resume": return ["good", "Resumed", `from ${r.source}`, 1];
-    case "intake_error": return ["warn", "GitHub unreachable", r.error, 1];
-    default: return ["", r.kind.replace(/_/g, " "), "", 0];
+      if (r.step === "reproduce") return ["blue", r.reproduced ? "Reproduced the failure" : "Could not reproduce", "sandbox · no network", 1];
+      if (r.step === "verify") return [r.passed ? "ok" : "hold", r.passed ? "Tests pass with the fix" : "Fix failed the tests", `attempt ${r.attempt}`, 1];
+      if (r.step === "static_checks") return [(r.findings || []).length ? "bad" : "dim", "Static checks", (r.findings || []).join(", ") || "no findings", (r.findings || []).length > 0];
+      if (r.step === "reply_replaced") return ["hold", "Rewrote a reply", "it spoke for a person", 1];
+      return ["dim", r.step.replace(/_/g, " "), "", 0];
+    case "tool_result": return ["dim", r.tool, `${r.ms} ms`, 0];
+    case "tool_error": return ["never", `${r.tool} failed`, r.error, 1];
+    case "tool_cancelled": return ["never", `Cancelled ${r.tool}`, "mid-call", 1];
+    case "injection_flag": return ["never", "Injection flagged", `${(r.kinds || []).join(", ")} · ${r.source}`, 1];
+    case "approval_requested": return ["bad", "Needs approval", `${(r.action || {}).tool}: ${r.reason}`, 1];
+    case "approval_resolved": return [r.approved ? "ok" : "hold", r.approved ? "Approved" : "Not approved", `by ${r.by}`, 1];
+    case "kill": return ["never", "Kill switch engaged", r.reason, 1];
+    case "resume": return ["ok", "Resumed", `from ${r.source}`, 1];
+    case "intake_error": return ["hold", "GitHub unreachable", r.error, 1];
+    default: return ["dim", r.kind.replace(/_/g, " "), "", 0];
   }
 }
+const SQ = { ok: "teal", blue: "blue", violet: "violet", bad: "", hold: "", never: "red", dim: "grey" };
 
-function evRow(r) {
-  const [tone, title, detail] = describe(r);
-  const url = firstUrl(r.result && r.result.url ? r.result.url : r.result);
-  const d = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(detail)}</a>` : esc(detail);
-  return `<div class="ev"><span class="t">${hm(r.ts)}</span><span class="tone ${tone}"></span>
-    <span class="txt"><b>${esc(title)}</b><span>${d}</span></span>${r.job_id ? `<span class="tag">${esc(r.job_id)}</span>` : "<span></span>"}</div>`;
-}
-function tblRow(r) {
-  const [tone, title, detail] = describe(r);
-  const url = firstUrl(r.result && r.result.url ? r.result.url : r.result);
-  const d = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(detail)}</a>` : esc(detail);
-  return `<div class="ev"><span class="t">${hm(r.ts)}</span><span class="tone ${tone}"></span><span class="txt"><b>${esc(title)}</b></span>
-    <span class="d">${d}</span><span class="j">${r.job_id ? `<span class="tag">${esc(r.job_id)}</span>` : ""}</span></div>`;
-}
+/* ---------- state ---------- */
+let audit = [], last = null, info = {}, filter = "important", jobFilter = null, limit = 14;
 
-/* sparkline from hourly buckets over the last 12 h */
-function spark(id, pick, color) {
-  const now = Date.now() / 1000, hours = 12, b = new Array(hours).fill(0);
-  audit.forEach((r) => { const h = Math.floor((now - r.ts) / 3600); if (h >= 0 && h < hours && pick(r)) b[hours - 1 - h]++; });
-  const max = Math.max(1, ...b), W = 200, Hh = 54;
-  const pts = b.map((v, i) => [i * (W / (hours - 1)), Hh - 6 - (v / max) * (Hh - 16)]);
-  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-  const el = $(id); el.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
-  el.innerHTML = `<defs><linearGradient id="g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
-    <path d="${line} L ${W} ${Hh} L 0 ${Hh} Z" fill="url(#g-${id})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-opacity=".9"/>`;
-}
-
-/* pipeline stages of a job, derived from its audit records */
-const STAGES = {
-  ci_doctor: [["Detected", (rs) => rs.find((r) => r.kind === "event")], ["Reproduced", (rs) => rs.find((r) => r.step === "reproduce")],
-    ["Diagnosed", (rs) => rs.find((r) => r.kind === "llm")], ["Verified", (rs) => rs.find((r) => r.step === "verify" && r.passed)],
-    ["Fix PR opened", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "open_pr")]],
-  reviewer: [["Detected", (rs) => rs.find((r) => r.kind === "event")], ["Static checks", (rs) => rs.find((r) => r.step === "static_checks")],
-    ["Reviewed", (rs) => rs.find((r) => r.kind === "llm")], ["Comment posted", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "comment")]],
-  triage: [["Detected", (rs) => rs.find((r) => r.kind === "event")], ["Screened", (rs) => rs.find((r) => r.step === "guard_score" || r.kind === "injection_flag")],
-    ["Triaged", (rs) => rs.find((r) => r.kind === "llm")], ["Labelled", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "add_label")],
-    ["Replied", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "comment")]],
-  digest: [["Collected", (rs) => rs.find((r) => r.kind === "event")], ["Posted", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "open_issue")]],
-};
-function pipeline(job) {
-  if (!job) return `<div style="grid-column:1/-1;color:var(--faint)">The latest job's progress shows here.</div>`;
-  const rs = audit.filter((r) => r.job_id === job.id);
-  const stages = STAGES[job.worker] || STAGES.ci_doctor;
-  const running = ["running", "queued", "awaiting_approval"].includes(job.state);
-  let firstOpen = -1;
-  const html = stages.map(([label, find], i) => {
-    const hit = find(rs);
-    let cls = hit ? "done" : "";
-    if (!hit && firstOpen < 0) {
-      firstOpen = i;
-      cls = running ? (job.state === "awaiting_approval" ? "warn" : "active") : job.state === "killed" ? "fail" : job.state === "done" ? "skip" : "warn";
-    }
-    return `<div class="stage ${cls}"><span class="node"></span><div class="lbl">${esc(label)}</div><div class="when">${hit ? hm(hit.ts) : "–"}</div></div>`;
-  }).join("");
-  $("pipe").style.setProperty("--n", stages.length);
-  return html;
-}
-
-/* ---------- state + render ---------- */
-let audit = [], last = null, view = "overview", filter = "important", jobFilter = null, info = {};
-
-/* Jobs = live jobs from the server, plus history rebuilt from the audit log (survives restarts). */
 function allJobs() {
   const map = new Map();
   for (const r of audit) {
     if (!r.job_id) continue;
     let j = map.get(r.job_id);
-    if (!j) { j = { id: r.job_id, worker: r.worker, event_type: "", state: "running", result: "", steps: 0, llm_calls: 0, started_at: r.ts, ended_at: null, tainted: false }; map.set(r.job_id, j); }
+    if (!j) { j = { id: r.job_id, worker: r.worker, event_type: "", state: "running", result: "", steps: 0, llm_calls: 0, started_at: r.ts, ended_at: null }; map.set(r.job_id, j); }
     if (r.kind === "event") { j.event_type = r.event_type; j.worker = r.worker; j.started_at = r.ts; }
-    if (r.kind === "job_end") { j.state = r.state; j.result = r.result; j.ended_at = r.ts; j.steps = r.steps; j.llm_calls = r.llm_calls; j.tainted = r.tainted; }
-    if (r.kind === "injection_flag") j.tainted = true;
+    if (r.kind === "job_end") { j.state = r.state; j.result = r.result; j.ended_at = r.ts; j.steps = r.steps; j.llm_calls = r.llm_calls; }
   }
   for (const j of last.jobs) map.set(j.id, { ...map.get(j.id), ...j });
-  // a job with no end record that the server no longer knows about was cut off by a restart
   const live = new Set(last.jobs.map((j) => j.id));
-  for (const j of map.values()) if (j.state === "running" && !live.has(j.id) && !j.ended_at) j.state = "killed", j.result = j.result || "interrupted (agent restarted)";
+  for (const j of map.values()) if (j.state === "running" && !live.has(j.id) && !j.ended_at) { j.state = "killed"; j.result = j.result || "interrupted (agent restarted)"; }
   return [...map.values()].filter((j) => j.event_type).sort((a, b) => (b.started_at || 0) - (a.started_at || 0));
 }
-const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() / 1000; };
 
+/* ---------- pipeline stages ---------- */
+const STAGES = {
+  ci_doctor: [["Detect", "failed run picked up", (rs) => rs.find((r) => r.kind === "event")], ["Reproduce", "sandbox, no network", (rs) => rs.find((r) => r.step === "reproduce")],
+    ["Diagnose", "one model call", (rs) => rs.find((r) => r.kind === "llm")], ["Verify", "tests pass with the fix", (rs) => rs.find((r) => r.step === "verify" && r.passed)],
+    ["Ship", "fix PR opened, not merged", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "open_pr")]],
+  reviewer: [["Detect", "new pull request", (rs) => rs.find((r) => r.kind === "event")], ["Check", "static rules in code", (rs) => rs.find((r) => r.step === "static_checks")],
+    ["Review", "model reads the diff", (rs) => rs.find((r) => r.kind === "llm")], ["Comment", "advisory, never approves", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "comment")]],
+  triage: [["Detect", "new issue", (rs) => rs.find((r) => r.kind === "event")], ["Screen", "injection detectors", (rs) => rs.find((r) => r.step === "guard_score" || r.kind === "injection_flag")],
+    ["Triage", "labels and duplicates", (rs) => rs.find((r) => r.kind === "llm")], ["Reply", "comment posted", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "comment")]],
+  digest: [["Collect", "from the audit log", (rs) => rs.find((r) => r.kind === "event")], ["Post", "digest issue", (rs) => rs.find((r) => r.kind === "tool_result" && r.tool === "open_issue")]],
+};
+function stagesFor(job) {
+  const def = STAGES[(job && job.worker)] || STAGES.ci_doctor;
+  if (!job) return def.map(([n, d]) => ({ n, d, s: "idle", t: null }));
+  const rs = audit.filter((r) => r.job_id === job.id);
+  const running = ["running", "queued", "awaiting_approval"].includes(job.state);
+  let open = false;
+  return def.map(([n, d, f]) => {
+    const hit = f(rs);
+    if (hit) return { n, d, s: "done", t: hit.ts };
+    if (!open) { open = true; return { n, d, s: running ? "active" : job.state === "killed" ? "fail" : "skip", t: null }; }
+    return { n, d, s: "pending", t: null };
+  });
+}
+
+/* ---------- isometric stack (line art, one layer per stage) ---------- */
+function drawStack(stages, job) {
+  const svg = $("stack"), box = svg.getBoundingClientRect();
+  const W = Math.max(520, box.width), Hh = Math.max(460, box.height);
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
+  const n = stages.length, s = Math.min(78, W / 9), gap = Math.min(64, (Hh - 120) / (n + 1.2));
+  const cx = W * 0.47, top = (Hh - (n - 1) * gap) / 2 - 10;
+  const c30 = Math.cos(Math.PI / 6), s30 = 0.5;
+  const P = (x, y, z, i) => [cx + (x - y) * c30 * s, top + i * gap + (x + y) * s30 * s - z * s];
+  const poly = (pts) => pts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+  const col = { done: "#9b9ba3", active: "#ff5b38", fail: "#ff4d5e", skip: "#55555d", pending: "#4a4a52", idle: "#4a4a52" };
+  let out = `<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="halo"><stop offset="0" stop-color="#ff5b38" stop-opacity=".18"/><stop offset="1" stop-color="#ff5b38" stop-opacity="0"/></radialGradient></defs>`;
+  // vertical guide lines through the left/right corners
+  const L0 = P(-1, 1, 0, 0), Ln = P(-1, 1, 0, n - 1), R0 = P(1, -1, 0, 0), Rn = P(1, -1, 0, n - 1), B0 = P(1, 1, 0, 0), Bn = P(1, 1, 0, n - 1);
+  out += `<g stroke="#4a4a52" stroke-dasharray="2 4" stroke-width="1"><line x1="${L0[0]}" y1="${L0[1]}" x2="${Ln[0]}" y2="${Ln[1]}"/><line x1="${R0[0]}" y1="${R0[1]}" x2="${Rn[0]}" y2="${Rn[1]}"/><line x1="${B0[0]}" y1="${B0[1]}" x2="${Bn[0]}" y2="${Bn[1]}"/></g>`;
+  const act = stages.findIndex((st) => st.s === "active");
+  if (act >= 0) { const c = P(0, 0, 0, act); out += `<ellipse cx="${c[0]}" cy="${c[1]}" rx="${s * 2.6}" ry="${s * 1.5}" fill="url(#halo)"/>`; }
+  for (let i = n - 1; i >= 0; i--) {
+    const st = stages[i], c = col[st.s], hot = st.s === "active" || st.s === "fail";
+    const t = 0.13;
+    const top4 = [P(-1, -1, 0, i), P(1, -1, 0, i), P(1, 1, 0, i), P(-1, 1, 0, i)];
+    const sideR = [P(1, -1, 0, i), P(1, 1, 0, i), P(1, 1, -t, i), P(1, -1, -t, i)];
+    const sideL = [P(-1, 1, 0, i), P(1, 1, 0, i), P(1, 1, -t, i), P(-1, 1, -t, i)];
+    out += `<g stroke="${c}" stroke-width="1.1" stroke-linejoin="round">`;
+    out += `<polygon points="${poly(sideR)}" fill="#1d1e22"/><polygon points="${poly(sideL)}" fill="#18191c"/><polygon points="${poly(top4)}" fill="#1f2024" fill-opacity=".96"/>`;
+    if (hot || st.s === "done") {
+      // tiles: 3x3 when active (glowing), 2x2 when done
+      const k = hot ? 3 : 2, size = hot ? 0.5 : 0.72, step = hot ? 0.62 : 0.82, h = hot ? 0.16 : 0.07;
+      out += hot ? `<g filter="url(#glow)">` : "<g>";
+      for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) {
+        const x0 = -((k - 1) * step) / 2 + a * step - size / 2, y0 = -((k - 1) * step) / 2 + b * step - size / 2;
+        const tp = [P(x0, y0, h, i), P(x0 + size, y0, h, i), P(x0 + size, y0 + size, h, i), P(x0, y0 + size, h, i)];
+        const fr = [P(x0 + size, y0, h, i), P(x0 + size, y0 + size, h, i), P(x0 + size, y0 + size, 0, i), P(x0 + size, y0, 0, i)];
+        const fl = [P(x0, y0 + size, h, i), P(x0 + size, y0 + size, h, i), P(x0 + size, y0 + size, 0, i), P(x0, y0 + size, 0, i)];
+        const fill = hot ? "rgba(255,91,56,.10)" : "rgba(255,255,255,.03)";
+        out += `<polygon points="${poly(fr)}" fill="#1f2024"/><polygon points="${poly(fl)}" fill="#1b1c1f"/><polygon points="${poly(tp)}" fill="${fill}"/>`;
+        if (hot) { const m = P(x0 + size / 2, y0 + size / 2, h, i); out += `<circle cx="${m[0]}" cy="${m[1]}" r="1.6" fill="${c}" stroke="none"/>`; }
+      }
+      out += "</g>";
+    } else {
+      const ins = [P(-.55, -.55, 0, i), P(.55, -.55, 0, i), P(.55, .55, 0, i), P(-.55, .55, 0, i)];
+      out += `<polygon points="${poly(ins)}" fill="none" stroke-dasharray="${st.s === "skip" ? "3 3" : "0"}" opacity=".8"/>`;
+    }
+    out += `</g>`;
+    [P(-1, -1, 0, i), P(1, -1, 0, i), P(-1, 1, 0, i)].forEach((p) => (out += `<circle cx="${p[0]}" cy="${p[1]}" r="1.5" fill="${c}"/>`));
+    // leader + label on the right
+    const anchor = P(1, -1, 0, i), lx = cx + 2.35 * c30 * s, ly = anchor[1];
+    out += `<line x1="${anchor[0] + 4}" y1="${ly}" x2="${lx - 8}" y2="${ly}" stroke="${hot ? c : "#3a3a42"}" stroke-width="1"/><circle cx="${lx - 8}" cy="${ly}" r="2.2" fill="${hot ? c : "#5d5d66"}"/>`;
+    const numCol = hot ? c : "#5d5d66", nameCol = st.s === "done" ? "#e6e6e9" : hot ? c : "#6d6d76";
+    out += `<text x="${lx}" y="${ly - 4}" style="font-family:var(--mono)" font-size="11" fill="${numCol}">${String(i + 1).padStart(2, "0")} <tspan fill="${nameCol}" letter-spacing="1">${esc(st.n.toUpperCase())}</tspan></text>`;
+    out += `<text x="${lx}" y="${ly + 12}" style="font-family:var(--sans)" font-size="11.5" fill="#6d6d76">${esc(st.d)}${st.t ? " · " + hm(st.t) : ""}</text>`;
+  }
+  // result callout (like an incident-resolved stat)
+  if (job && job.ended_at && job.started_at && job.state === "done") {
+    const secs = Math.max(1, Math.round(job.ended_at - job.started_at));
+    const x = 28, y = Hh - 74;
+    out += `<text x="${x}" y="${y}" style="font-family:var(--mono)" font-size="30" fill="#ff5b38">${secs < 120 ? secs + "s" : Math.round(secs / 60) + "m"}</text>
+      <text x="${x}" y="${y + 18}" style="font-family:var(--mono)" font-size="11.5" fill="#bdbdc4">${esc(EVENT[job.event_type] || job.event_type)} → ${esc(pretty(job.result).replace(/^fix PR opened: /, "fix ").slice(0, 34))}</text>
+      <text x="${x}" y="${y + 33}" style="font-family:var(--mono)" font-size="10.5" fill="#5d5d66">${job.llm_calls} model call${job.llm_calls === 1 ? "" : "s"} · ${job.steps} steps · 0 humans</text>`;
+  }
+  svg.innerHTML = out;
+}
+
+/* ---------- chart: important events per 30 min, last 12 h ---------- */
+function drawChart() {
+  const now = Date.now() / 1000, B = 24, w = 1800, buckets = new Array(B).fill(0);
+  audit.forEach((r) => { if (!describe(r)[3]) return; const k = Math.floor((now - r.ts) / w); if (k >= 0 && k < B) buckets[B - 1 - k]++; });
+  const total = buckets.reduce((a, b) => a + b, 0);
+  const max = Math.max(4, ...buckets), W = 600, Hh = 190, pad = 14;
+  const X = (i) => (i / (B - 1)) * W, Y = (v) => Hh - pad - (v / max) * (Hh - pad * 2.4);
+  const sorted = [...buckets].sort((a, b) => a - b), base = sorted[Math.floor(B / 2)];
+  let peak = 0; buckets.forEach((v, i) => { if (v > buckets[peak]) peak = i; });
+  const pts = buckets.map((v, i) => [X(i), Y(v)]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const yb = Y(base);
+  $("chart").setAttribute("viewBox", `0 0 ${W} ${Hh}`);
+  $("chart").innerHTML = `<defs>
+      <linearGradient id="cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5b38" stop-opacity=".35"/><stop offset="1" stop-color="#ff5b38" stop-opacity="0"/></linearGradient>
+      <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,.07)" stroke-width="2"/></pattern>
+      <filter id="lg"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <rect x="0" y="${yb - 10}" width="${W}" height="${Hh - yb + 10 - pad + 4}" fill="url(#hatch)"/>
+    <line x1="0" x2="${W}" y1="${Y(max * 0.75)}" y2="${Y(max * 0.75)}" stroke="rgba(255,255,255,.18)" stroke-dasharray="4 5"/>
+    <text x="0" y="${Y(max * 0.75) - 6}" style="font-family:var(--mono)" font-size="11" fill="#8d8d96">budget pace</text>
+    <text x="${W}" y="${yb - 16}" text-anchor="end" style="font-family:var(--mono)" font-size="11" fill="#8d8d96">baseline</text>
+    <path d="${line} L ${W} ${Hh} L 0 ${Hh} Z" fill="url(#cf)"/>
+    <path d="${line}" fill="none" stroke="#ff5b38" stroke-width="3" opacity=".45" filter="url(#lg)"/>
+    <path d="${line}" fill="none" stroke="#ff5b38" stroke-width="1.6"/>
+    ${buckets[peak] ? `<line x1="${X(peak)}" x2="${X(peak)}" y1="${pad}" y2="${Hh}" stroke="rgba(255,255,255,.28)" stroke-dasharray="3 4"/><circle cx="${X(peak)}" cy="${Y(buckets[peak])}" r="3" fill="#fff"/>` : ""}`;
+  const labels = []; for (let i = 0; i <= 4; i++) labels.push(hm(now - (B * w) + (i * B * w) / 4));
+  $("axis").innerHTML = labels.map((l) => `<span>${l}</span>`).join("");
+  $("m-events").textContent = total;
+  const flagsRecent = audit.filter((r) => r.kind === "injection_flag" && now - r.ts < B * w).length;
+  const anno = $("m-anno");
+  if (flagsRecent) { anno.className = "anno"; anno.innerHTML = `<span class="sq"></span>${flagsRecent} injection attempt${flagsRecent > 1 ? "s" : ""} · blocked`; }
+  else if (buckets[peak] > base + 2) { anno.className = "anno"; anno.innerHTML = `<span class="sq"></span>peak ${hm(now - (B - 1 - peak) * w)} · ${buckets[peak]} events`; }
+  else { anno.className = "anno ok"; anno.innerHTML = `<span class="sq"></span>nominal`; }
+}
+
+/* ---------- pixel wordmark ---------- */
+const FONT = {
+  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"], I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+  G: ["01111", "10000", "10000", "10011", "10001", "10001", "01111"], H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"], S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"], " ": ["000", "000", "000", "000", "000", "000", "000"],
+};
+function drawWord() {
+  const text = "NIGHT SHIFT", cw = 16, ch = 15, gapL = 18;
+  let x = 0, out = "";
+  const width = [...text].reduce((a, c) => a + FONT[c][0].length * cw + gapL, 0) - gapL;
+  const Hh = 7 * ch + 4;
+  for (let r = 0; r <= 7; r++) out += `<line x1="0" x2="${width}" y1="${r * ch - 3}" y2="${r * ch - 3}" stroke="rgba(255,255,255,.05)"/>`;
+  for (const c of text) {
+    const g = FONT[c];
+    g.forEach((row, r) => [...row].forEach((bit, k) => {
+      if (bit === "1") out += `<rect x="${x + k * cw + 1}" y="${r * ch + 1}" width="${cw - 3}" height="${ch - 7}" rx="3" fill="${r === 6 ? "#ff5b38" : "#606169"}"/>`;
+    }));
+    x += g[0].length * cw + gapL;
+  }
+  $("word").setAttribute("viewBox", `0 -2 ${width} ${Hh}`);
+  $("word").innerHTML = out;
+}
+
+/* ---------- render ---------- */
 function render() {
   if (!last) return;
-  const st = last.stats, killed = st.killed;
-  $("repo").textContent = last.config.repos.join(", ");
-  $("kill").hidden = killed; $("resume").hidden = !killed;
-  const flags = audit.filter((r) => r.kind === "injection_flag").length;
-  $("tab-badge").hidden = !flags; $("tab-badge").textContent = flags;
-  if (view === "overview") renderOverview();
-  if (view === "activity") renderActivity();
-  if (view === "guard") renderGuard();
-  paintIcons();
-}
-
-function renderOverview() {
   const st = last.stats, killed = st.killed, jobs = allJobs();
   const running = jobs.filter((j) => ["running", "queued", "awaiting_approval"].includes(j.state));
-  const focus = running[0] || jobs[0];
-  $("hero").classList.toggle("killed", killed);
-  $("state-led").className = "led " + (killed ? "red" : running.length ? "pulse" : "pulse");
-  $("state").textContent = killed ? "Killed" : running.length ? "Working" : "On duty";
-  if (killed) { $("headline").textContent = "Stopped by the kill switch"; $("subline").textContent = `${st.kill_reason || "Kill switch engaged"}. Nothing runs until you resume.`; }
-  else if (running.length) { $("headline").textContent = `${WORKER[focus.worker] || focus.worker} is handling a ${EVENT[focus.event_type] || focus.event_type}`; $("subline").textContent = `Job ${focus.id} · ${focus.steps} steps · ${focus.llm_calls} model calls`; }
-  else if (focus) { $("headline").textContent = "All quiet"; $("subline").textContent = `Last: ${WORKER[focus.worker] || focus.worker} · ${pretty(focus.result)} · ${ago(focus.ended_at || focus.started_at)}`; }
-  else { $("headline").textContent = "All quiet"; $("subline").textContent = "Waiting for a failed build, a pull request or an issue."; }
-  $("pipe").innerHTML = pipeline(focus);
+  // the hero shows the running job, else the latest CI fix (the headline feature), else the latest job
+  const focus = running[0] || jobs.find((j) => j.worker === "ci_doctor") || jobs[0];
+  const latest = running[0] || jobs[0];
+  const repo = last.config.repos.join(", ");
 
-  // "today" counts come from the audit log, so they survive restarts
+  // header + status
+  $("kill").hidden = killed; $("resume").hidden = !killed;
+  $("oncall").className = "oncall" + (killed ? " off" : "");
+  $("oncall-sq").className = "sq " + (killed ? "red" : "teal");
+  $("oncall-t").textContent = killed ? "KILLED" : running.length ? "WORKING" : "ON CALL";
+  $("f-oncall").className = "oncall" + (killed ? " off" : "");
+  $("f-oncall").innerHTML = `<span class="sq ${killed ? "red" : "teal"}"></span><span>${killed ? "AGENT STOPPED" : "AGENT ON CALL"}</span>`;
+
+  // hero copy
+  const tag = $("tag");
+  if (killed) {
+    tag.className = "tagbox off"; $("tag-b").textContent = "STOP"; $("tag-t").textContent = "KILL SWITCH ENGAGED";
+    $("h1").innerHTML = `Stopped<br><span class="dim">by the kill switch</span>`;
+    $("lead").textContent = `${st.kill_reason || "Kill switch engaged"}. In-flight calls were cancelled; nothing runs until you resume.`;
+  } else if (running.length) {
+    tag.className = "tagbox work"; $("tag-b").textContent = "LIVE"; $("tag-t").textContent = `${(WORKER[focus.worker] || focus.worker).toUpperCase()} · ${focus.id}`;
+    const ev = EVENT[focus.event_type] || focus.event_type;
+    $("h1").innerHTML = `${focus.worker === "ci_doctor" ? "Fixing a" : focus.worker === "reviewer" ? "Reviewing a" : "Handling an"}<br><span class="dim">${esc(ev)}</span>`;
+    $("lead").textContent = `${focus.steps} steps so far, every one checked by the policy engine.`;
+  } else {
+    tag.className = "tagbox"; $("tag-b").textContent = "LIVE"; $("tag-t").textContent = `ON DUTY · ${repo}`;
+    $("h1").innerHTML = `All quiet<br><span class="dim">on the shift</span>`;
+    $("lead").textContent = latest ? `Last: ${WORKER[latest.worker] || latest.worker} · ${pretty(latest.result)} · ${ago(latest.ended_at || latest.started_at)}` : "Watching your repos for failed builds, pull requests and issues.";
+  }
+  const stag = $("stag");
+  stag.className = "status-tag" + (killed || running.length ? "" : " ok");
+  stag.textContent = killed ? "Kill switch engaged · all work cancelled" : running.length ? `On it · ${(WORKER[focus.worker] || "").toLowerCase()} · ${focus.id}` : "Agent on call · all systems nominal";
+
+  // facts from the audit log (survive restarts)
   const today = audit.filter((r) => r.ts >= midnight());
-  const deny = today.filter((r) => r.kind === "policy" && r.verdict === "deny").length;
-  const flags = today.filter((r) => r.kind === "injection_flag").length;
+  const flags = today.filter((r) => r.kind === "injection_flag").length, deny = today.filter((r) => r.kind === "policy" && r.verdict === "deny").length;
   const llmToday = today.filter((r) => r.kind === "llm" && !r.cached);
   const tokens = llmToday.reduce((a, r) => a + ((r.tokens && r.tokens.in) || 0) + ((r.tokens && r.tokens.out) || 0), 0);
-  $("k-prs").textContent = today.filter((r) => r.kind === "tool_result" && r.tool === "open_pr").length;
-  $("k-threats").textContent = flags + deny;
-  $("k-threats-foot").textContent = `${flags} flagged · ${deny} blocked`;
-  $("k-llm").innerHTML = `${llmToday.length}<small>/${st.llm_budget_day}</small>`;
-  $("k-llm-foot").textContent = `free tier · ${tokens.toLocaleString()} tokens`;
-  spark("sp-prs", (r) => r.kind === "tool_result" && r.tool === "open_pr", "#c6f36b");
-  spark("sp-threats", (r) => r.kind === "injection_flag" || (r.kind === "policy" && r.verdict === "deny"), "#ff5f6e");
-  spark("sp-llm", (r) => r.kind === "llm", "#7ea6ff");
+  $("f-prs").textContent = today.filter((r) => r.kind === "tool_result" && r.tool === "open_pr").length;
+  $("f-threats").textContent = flags + deny; $("f-threats-s").textContent = `· ${flags} flagged · ${deny} blocked`;
+  $("f-llm").textContent = llmToday.length; $("f-llm-s").textContent = `· ${tokens.toLocaleString()} tokens · $0`;
 
-  const ap = last.approvals;
-  $("alert").hidden = !ap.length;
+  drawStack(stagesFor(focus), focus);
+
+  // shift section
+  $("sig-repo").textContent = repo;
+  drawChart();
+  const pol = audit.filter((r) => r.kind === "policy"), nv = { allow: 0, needs_approval: 0, deny: 0 };
+  pol.forEach((r) => (nv[r.verdict] = (nv[r.verdict] || 0) + 1));
+  const prsAll = audit.filter((r) => r.kind === "tool_result" && r.tool === "open_pr").length;
+  const allFlags = audit.filter((r) => r.kind === "injection_flag").length;
+  const row = (k, v, ref, cls, lbl) => `<tr><td>${k}</td><td>${v}</td><td>${ref}</td><td><span class="st ${cls}"><span class="sq"></span>${lbl}</span></td></tr>`;
+  $("dtable").innerHTML =
+    row("fix PRs opened", prsAll, "0 merged", "ok", "shipped") +
+    row("injection attempts", allFlags, "0 obeyed", allFlags ? "bad" : "ok", allFlags ? "flagged" : "normal") +
+    row("policy denials", nv.deny, `${nv.needs_approval} held`, nv.deny ? "bad" : "ok", nv.deny ? "blocked" : "normal") +
+    row("model calls today", llmToday.length, `/ ${st.llm_budget_day}`, llmToday.length > st.llm_budget_day * .8 ? "bad" : "ok", llmToday.length > st.llm_budget_day * .8 ? "near cap" : "normal");
+
+  const ap = last.approvals, apEl = $("approve");
   if (ap.length) {
     const a = ap[0];
-    $("alert").innerHTML = `<span class="led amber"></span><div><span class="what">Needs your approval: ${esc(a.action.tool)}</span> <span class="why">· ${esc(a.reason)} · ${esc(a.job_id)}${ap.length > 1 ? ` · +${ap.length - 1} more` : ""}</span></div>
-      <div class="acts"><button class="btn no" data-ap="${esc(a.id)}" data-d="reject">Reject</button><button class="btn ok" data-ap="${esc(a.id)}" data-d="approve">Approve</button></div>`;
-  }
+    apEl.className = "approve";
+    apEl.innerHTML = `<span class="msg">${esc(a.action.tool)} · ${esc(a.reason)}</span><button class="y" data-ap="${esc(a.id)}" data-d="approve">Approve</button><button class="n" data-ap="${esc(a.id)}" data-d="reject">Deny</button>`;
+  } else { apEl.className = "approve idle"; apEl.innerHTML = `<span class="msg">no actions waiting for approval</span>`; }
 
-  const feed = audit.filter((r) => describe(r)[3]).slice(-14).reverse();
-  $("feed").innerHTML = feed.length ? feed.map(evRow).join("") : `<div class="empty">Nothing yet.</div>`;
+  const stCls = { done: "ok", running: "dim", queued: "dim", awaiting_approval: "bad", failed: "hold", budget_exceeded: "hold", killed: "never" };
+  $("jobs").innerHTML = jobs.slice(0, 5).map((j, i) => `<div class="job" data-job="${esc(j.id)}"><span class="idx">${String(i + 1).padStart(2, "0")}</span>
+    <span class="jn">${esc(WORKER[j.worker] || j.worker)} <span>· ${esc(pretty(j.result) || "working…")}</span></span>
+    <span class="st ${stCls[j.state] || "dim"}" style="font-family:var(--mono);font-size:11.5px"><span class="sq"></span>${esc(j.state.replace("_", " "))}</span></div>`).join("");
 
-  $("jobs-meta").textContent = `${jobs.length} total`;
-  $("jobs").innerHTML = jobs.length ? jobs.slice(0, 12).map((j) => `
-    <div class="job" data-job="${esc(j.id)}"><span class="jt">${esc(WORKER[j.worker] || j.worker)} <span style="color:var(--faint);font-weight:500">· ${esc(EVENT[j.event_type] || j.event_type)}</span></span>
-      <span class="pill ${esc(j.state)}">${esc(j.state.replace("_", " "))}</span><span class="jr">${esc(pretty(j.result) || "working…")}</span></div>`).join("")
-    : `<div class="empty">No jobs yet.</div>`;
-
-  const pol = audit.filter((r) => r.kind === "policy"), n = { allow: 0, needs_approval: 0, deny: 0 };
-  pol.forEach((r) => (n[r.verdict] = (n[r.verdict] || 0) + 1));
-  const tot = Math.max(1, pol.length);
+  renderLog();
+  renderGuard();
+  $("ft-repo").textContent = repo;
   const prov = (st.router && st.router.providers) || info.providers || [];
-  const cache = (st.router && st.router.cache_hits) || 0;
-  $("system").innerHTML = `
-    <div class="kv"><span class="k">Models</span><span class="v">${esc(prov.join(" → ") || "none")}</span></div>
-    <div class="kv"><span class="k">Sandbox</span><span class="v">${esc(info.sandbox || "docker")} · no network</span></div>
-    <div class="kv"><span class="k">Web research</span><span class="v">${info.web_search ? "Keenable" : "off"}</span></div>
-    <div class="kv"><span class="k">Cache hits</span><span class="v">${cache}</span></div>
-    <div class="kv"><span class="k">Approvals waiting</span><span class="v">${last.approvals.length}</span></div>
-    <div class="kv"><span class="k">Policy</span><span class="stack"><i style="width:${100 * n.allow / tot}%;background:var(--lime)"></i><i style="width:${100 * n.needs_approval / tot}%;background:var(--amber)"></i><i style="width:${100 * n.deny / tot}%;background:var(--red)"></i></span></div>
-    <div class="legend"><span><i style="background:var(--lime)"></i>${n.allow} allowed</span><span><i style="background:var(--amber)"></i>${n.needs_approval} held</span><span><i style="background:var(--red)"></i>${n.deny} blocked</span></div>`;
+  $("ft-models").innerHTML = prov.map(esc).join("<br>") || "none";
 }
 
-function renderActivity() {
-  const pick = { important: (r) => describe(r)[3], all: () => true, policy: (r) => r.kind === "policy", llm: (r) => r.kind === "llm", flags: (r) => r.kind === "injection_flag", job: (r) => r.job_id === jobFilter }[filter];
-  const items = audit.filter(pick).slice(-400).reverse();
-  $("timeline").innerHTML = items.length ? items.map(tblRow).join("") : `<div class="empty">Nothing here yet.</div>`;
-  document.querySelectorAll("#filters button").forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
-  $("jobfilter").hidden = !jobFilter; $("jobfilter").textContent = jobFilter ? `Job ${jobFilter}` : "";
+function renderLog() {
+  const groups = {
+    important: ["Highlights", (r) => describe(r)[3], "white"], all: ["All", () => true, ""], policy: ["Policy", (r) => r.kind === "policy", "teal"],
+    llm: ["Model calls", (r) => r.kind === "llm", "violet"], flags: ["Injections", (r) => r.kind === "injection_flag", "red"],
+  };
+  if (jobFilter) groups.job = [`Job ${jobFilter}`, (r) => r.job_id === jobFilter, "blue"];
+  $("chips").innerHTML = Object.entries(groups).map(([k, [lbl, f, c]]) =>
+    `<button class="chip ${filter === k ? "on" : ""}" data-f="${k}"><span class="sq ${c}"></span>${esc(lbl)} <span class="n">${audit.filter(f).length}</span></button>`).join("");
+  const items = audit.filter(groups[filter] ? groups[filter][1] : groups.important[1]).slice().reverse();
+  $("logrows").innerHTML = items.length ? items.slice(0, limit).map((r) => {
+    const [tone, title, detail] = describe(r), url = firstUrl(r.result && r.result.url ? r.result.url : r.result);
+    const d = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(detail)}</a>` : esc(detail);
+    return `<div class="lrow"><span class="t">${hm(r.ts)}</span><span class="sq ${SQ[tone] ?? "grey"}" style="width:7px;height:7px"></span><span class="e">${esc(title)}</span><span class="d">${d}</span><span class="j">${esc(r.job_id || "")}</span></div>`;
+  }).join("") : `<div class="empty">Nothing here yet.</div>`;
+  $("more").hidden = items.length <= limit;
 }
 
+let openAcc = 0;
 function renderGuard() {
   const pol = audit.filter((r) => r.kind === "policy"), n = { allow: 0, needs_approval: 0, deny: 0 };
   pol.forEach((r) => (n[r.verdict] = (n[r.verdict] || 0) + 1));
-  $("g-total").textContent = pol.length; $("g-allow").textContent = n.allow; $("g-held").textContent = n.needs_approval; $("g-deny").textContent = n.deny;
-  const flags = audit.filter((r) => r.kind === "injection_flag").reverse();
-  $("g-flags-n").textContent = `${flags.length} total`;
-  $("flags").innerHTML = flags.length ? flags.map((r) => evRow(r) + ((r.excerpts || [])[0] ? `<div class="quote">${esc(r.excerpts[0])}</div>` : "")).join("") : `<div class="empty">None detected.</div>`;
-  const denied = audit.filter((r) => r.kind === "policy" && r.verdict !== "allow").reverse();
-  $("denied").innerHTML = denied.length ? denied.map(evRow).join("") : `<div class="empty">Nothing blocked or held yet.</div>`;
+  $("g-a").textContent = n.allow; $("g-h").textContent = n.needs_approval; $("g-d").textContent = n.deny;
+  const flags = audit.filter((r) => r.kind === "injection_flag").reverse().slice(0, 8);
+  $("acc").innerHTML = flags.length ? flags.map((r, i) => `
+    <div class="acc-i ${i === openAcc ? "open" : ""}"><button class="acc-h" data-acc="${i}"><span class="no">${String(i + 1).padStart(2, "0")}</span>
+      <span class="q">${esc((r.kinds || []).join(", "))} in ${esc(r.source)}</span><span class="pm">${i === openAcc ? "−" : "+"}</span></button>
+      <div class="acc-b">Flagged at ${hm(r.ts)} in job <span class="mono">${esc(r.job_id || "")}</span>. Treated as data; write actions were gated for a human.
+      ${(r.excerpts || [])[0] ? `<div class="quote">${esc(r.excerpts[0])}</div>` : ""}</div></div>`).join("")
+    : `<div class="acc-i open"><div class="acc-h" style="cursor:default"><span class="no">00</span><span class="q">No injection attempts on this shift</span><span class="pm">−</span></div>
+       <div class="acc-b">Every log, PR, issue and web result is screened by regex rules, a hidden-content detector and Llama Prompt Guard before a model sees it.</div></div>`;
 }
 
-function go(v) {
-  view = v;
-  document.querySelectorAll(".view").forEach((el) => el.classList.toggle("on", el.id === v));
-  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.go === v));
-  render();
-}
-
+/* ---------- wiring ---------- */
 document.addEventListener("click", (e) => {
-  const g = e.target.closest("[data-go]"); if (g) { go(g.dataset.go); return; }
-  const f = e.target.closest("[data-f]"); if (f) { filter = f.dataset.f; renderActivity(); return; }
-  const j = e.target.closest("[data-job]"); if (j) { jobFilter = j.dataset.job; filter = "job"; go("activity"); return; }
-  const a = e.target.closest("[data-ap]"); if (a) { post(`/api/approvals/${a.dataset.ap}/${a.dataset.d}`); }
+  const f = e.target.closest("[data-f]"); if (f) { filter = f.dataset.f; limit = 14; renderLog(); return; }
+  const j = e.target.closest("[data-job]"); if (j) { jobFilter = j.dataset.job; filter = "job"; limit = 30; renderLog(); $("log").scrollIntoView(); return; }
+  const a = e.target.closest("[data-ap]"); if (a) { post(`/api/approvals/${a.dataset.ap}/${a.dataset.d}`); return; }
+  const c = e.target.closest("[data-acc]"); if (c) { const i = +c.dataset.acc; openAcc = openAcc === i ? -1 : i; renderGuard(); }
 });
+$("more").onclick = () => { limit += 20; renderLog(); };
 async function post(path) { await fetch(path, { method: "POST", headers: H }); refresh(); }
-async function refresh() {
-  try { last = await (await fetch("/api/state")).json(); render(); }
-  catch (e) { $("conn").textContent = "Offline"; $("conn-led").className = "led grey"; }
-}
+async function refresh() { try { last = await (await fetch("/api/state")).json(); render(); } catch (e) { $("oncall-t").textContent = "OFFLINE"; } }
 $("kill").onclick = () => post("/api/kill");
 $("resume").onclick = () => { if (confirm("Resume Night Shift? New events will be processed again.")) post("/api/resume"); };
-const tick = () => { $("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }); };
-setInterval(tick, 1000);
+function clocks() {
+  const t = (tz) => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+  $("clock").textContent = t(undefined);
+  $("clocks").innerHTML = `LOCAL ${t(undefined)}<br>UTC&nbsp;&nbsp; ${t("UTC")}<br>FREEZE 30 NOV 18:00 UTC`;
+}
+setInterval(clocks, 1000);
+addEventListener("resize", () => { clearTimeout(window._r); window._r = setTimeout(render, 120); });
 
 (async function boot() {
-  paintIcons(); tick();
+  clocks(); drawWord();
   last = await (await fetch("/api/state")).json();
   audit = last.audit;
   info = [...audit].reverse().find((r) => r.kind === "agent_start") || {};
   render();
   const es = new EventSource("/api/events");
-  es.onopen = () => { $("conn").textContent = "Live"; $("conn-led").className = "led pulse"; };
-  es.onerror = () => { $("conn").textContent = "Reconnecting"; $("conn-led").className = "led amber"; };
   es.onmessage = (m) => {
     const r = JSON.parse(m.data);
     audit.push(r); if (audit.length > 4000) audit = audit.slice(-3000);
     if (r.kind === "agent_start") info = r;
     if (["job_start", "job_end", "approval_requested", "approval_resolved", "kill", "resume", "event", "tool_result"].includes(r.kind)) refresh(); else render();
-    if (view === "overview" && describe(r)[3]) { const first = document.querySelector("#feed .ev"); if (first) first.classList.add("new"); }
+    if (describe(r)[3]) { const first = document.querySelector("#logrows .lrow"); if (first) first.classList.add("new"); }
   };
   setInterval(refresh, 4000);
 })();
