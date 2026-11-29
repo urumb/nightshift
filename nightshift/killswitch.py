@@ -7,6 +7,7 @@ rejected. Nothing restarts until `nightshift resume` removes the KILL file.
 """
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from typing import Callable
@@ -46,7 +47,10 @@ class KillSwitch:
         """Engage if a KILL file appeared (e.g. from another terminal); release if it was removed."""
         if self.kill_file.exists() and not self.engaged:
             note = self.kill_file.read_text(encoding="utf-8", errors="replace").strip()[:200]
-            self.engage(note or "KILL file present", "kill_file")
+            # file format: "<unix ts> <source>: <reason>" (engage) or "cli: <reason>" (CLI)
+            m = re.match(r"^(?:\d+(?:\.\d+)?\s+)?([\w-]+):\s*(.*)$", note, re.S)
+            source, reason = (m.group(1), m.group(2).strip()) if m else ("kill_file", note)
+            self.engage(reason or "KILL file present", source)
         elif self.engaged and not self.kill_file.exists():
             self.engaged = False
             self.reason = ""

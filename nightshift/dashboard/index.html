@@ -710,6 +710,7 @@ addEventListener("resize", () => { clearTimeout(window._r); window._r = setTimeo
   audit = last.audit;
   info = [...audit].reverse().find((r) => r.kind === "agent_start") || {};
   render();
+  if (new URLSearchParams(location.search).has("snapshot")) return; // static render for screenshots
   const es = new EventSource("/api/events");
   es.onmessage = (m) => {
     const r = JSON.parse(m.data);
